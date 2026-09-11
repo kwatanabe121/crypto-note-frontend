@@ -11,6 +11,10 @@
 	"remoteUser": "node",
 	"workspaceFolder": "/workspace",
 	"workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+	"runArgs": [
+		"--network=crypto-note-frontend-network",
+		"--name=crypto-note-frontend"
+	],
 
 	"mounts": [
 		// Persist the pnpm-managed runtimes, globally installed bins, and the store they are
