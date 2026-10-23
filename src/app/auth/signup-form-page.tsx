@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Box, Button, Input } from "@mui/material";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import z from "zod";
 import {
   getSignupEmail,
@@ -10,6 +10,7 @@ import {
   postVerifyEmail,
 } from "@/api/authentication-api";
 import { FormItem } from "@/components/form-item";
+import type { SignupNotificationPageState } from "./signup-notification-page";
 
 const signupFormSchema = z.object({
   token: z.string(),
@@ -31,6 +32,7 @@ const signupFormSchema = z.object({
 type SignupFormSchemaType = z.infer<typeof signupFormSchema>;
 
 export const SignupFormPage = () => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
 
@@ -51,11 +53,19 @@ export const SignupFormPage = () => {
   useEffect(() => {
     if (token) {
       setValue("token", token);
-      getSignupEmail({ token }).then((res) => {
-        setValue("email", res.data.email);
-      });
+      getSignupEmail({ token })
+        .then((res) => {
+          setValue("email", res.data.email);
+        })
+        .catch((_) => {
+          navigate("/auth/signup/notification", {
+            state: {
+              kind: "failedToGetEmail",
+            } satisfies SignupNotificationPageState,
+          });
+        });
     }
-  }, [token, setValue]);
+  }, [token, setValue, navigate]);
 
   const onSubmit = (data: SignupFormSchemaType) => {
     if (!token) return;
@@ -150,9 +160,12 @@ export const SignupFormPage = () => {
                           reg: JSON.stringify(reg),
                           encryptedPasskeyName: encryptedPasskeyNameBase64,
                           keyWrap: keyWrapBase64,
-                        }).then((res) => {
-                          console.log("signup completed!");
-                          console.log(res);
+                        }).then((_) => {
+                          navigate("/auth/signup/notification", {
+                            state: {
+                              kind: "completed",
+                            } satisfies SignupNotificationPageState,
+                          });
                         });
                       });
                   });
@@ -163,49 +176,47 @@ export const SignupFormPage = () => {
   };
 
   return (
-    <Box className="w-lg mx-auto mt-10">
-      <Box
-        component={"form"}
-        onSubmit={handleSubmit(onSubmit)}
-        className="flex flex-col"
+    <Box
+      component={"form"}
+      onSubmit={handleSubmit(onSubmit)}
+      className="flex flex-col"
+    >
+      <FormItem
+        name="email"
+        label="email"
+        errorState={errors.email}
+        className="m-2"
       >
-        <FormItem
-          name="email"
-          label="email"
-          errorState={errors.email}
-          className="m-2"
-        >
-          <Input
-            type="email"
-            {...register("email")}
-            disabled
-            className="w-full"
-          />
-        </FormItem>
+        <Input
+          type="email"
+          {...register("email")}
+          disabled
+          className="w-full"
+        />
+      </FormItem>
 
-        <FormItem
-          name="userName"
-          label="user name"
-          errorState={errors.userName}
-          className="m-2"
-        >
-          <Input {...register("userName")} className="w-full" />
-        </FormItem>
+      <FormItem
+        name="userName"
+        label="user name"
+        errorState={errors.userName}
+        className="m-2"
+      >
+        <Input {...register("userName")} className="w-full" />
+      </FormItem>
 
-        <FormItem
-          name="displayName"
-          label="display name"
-          errorState={errors.displayName}
-          className="m-2"
-        >
-          <Input {...register("displayName")} className="w-full" />
-        </FormItem>
+      <FormItem
+        name="displayName"
+        label="display name"
+        errorState={errors.displayName}
+        className="m-2"
+      >
+        <Input {...register("displayName")} className="w-full" />
+      </FormItem>
 
-        <Box className="my-5 mx-auto w-60">
-          <Button type="submit" variant="contained" className="w-full">
-            submit
-          </Button>
-        </Box>
+      <Box className="my-5 mx-auto w-60">
+        <Button type="submit" variant="contained" className="w-full">
+          submit
+        </Button>
       </Box>
     </Box>
   );

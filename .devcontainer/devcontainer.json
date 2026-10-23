@@ -43,7 +43,7 @@
 			"type": "volume"
 		}
 	],
-	"postCreateCommand": "sudo chown node node_modules && sudo chown -R \"$(id -u):$(id -g)\" /home/node/.codex && curl -fsSL https://chatgpt.com/codex/install.sh | sh",
+	"postCreateCommand": "sudo chown node node_modules && sudo chown -R \"$(id -u):$(id -g)\" /home/node/.codex",
 	"forwardPorts": [
 		5173
 	],
