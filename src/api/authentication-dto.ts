@@ -19,7 +19,24 @@ export interface PostVerifyEmailRequestParameter {
 
 export interface PostSignupCompleteReqestParamter {
   token: string;
-  reg: string;
+  reg: RegistrationResponseJSON | AuthenticationResponseJSON;
   encryptedPasskeyName: string;
   keyWrap: string;
+}
+
+export interface PostStartLoginRequestParameter {
+  email: string;
+}
+
+export interface PostStartLoginResponseParameter {
+  token: string;
+  requestChallengeResponse: {
+    publicKey: PublicKeyCredentialRequestOptionsJSON;
+    mediation?: CredentialMediationRequirement;
+  };
+}
+
+export interface PostFinishLoginRequestParameter {
+  token: string;
+  reg: RegistrationResponseJSON | AuthenticationResponseJSON;
 }

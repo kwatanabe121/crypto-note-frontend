@@ -157,7 +157,7 @@ export const SignupFormPage = () => {
 
                         postSignupComplete({
                           token,
-                          reg: JSON.stringify(reg),
+                          reg,
                           encryptedPasskeyName: encryptedPasskeyNameBase64,
                           keyWrap: keyWrapBase64,
                         }).then((_) => {

@@ -1,16 +1,14 @@
-import type { RouteObject } from "react-router";
+import { Outlet, type RouteObject } from "react-router";
 import { appRouter } from "./app/routes";
+import { AuthContextProvider } from "./contexts/auth-context";
 
 export const rootRouter: RouteObject[] = [
   {
-    index: true,
-    element: <div>top page</div>,
-  },
-  {
-    path: "/helloworld",
-    element: <div>hello world!</div>,
-  },
-  {
+    element: (
+      <AuthContextProvider>
+        <Outlet />
+      </AuthContextProvider>
+    ),
     children: appRouter,
   },
 ];
