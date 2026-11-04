@@ -3,7 +3,6 @@ import { LoginPage } from "./login-page";
 import { SignupFormPage } from "./signup/signup-form-page";
 import { SingupNotificationPage } from "./signup/signup-notification-page";
 import { SignupPage } from "./signup/signup-page";
-import { AuthTestPage } from "./test-page";
 
 export const authRouter: RouteObject[] = [
   {
@@ -32,7 +31,3 @@ export const authRouter: RouteObject[] = [
     ],
   },
 ];
-
-if (import.meta.env.MODE === "development") {
-  authRouter.push({ path: "test", Component: AuthTestPage });
-}
