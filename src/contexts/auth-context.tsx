@@ -1,13 +1,4 @@
-import axios, { HttpStatusCode } from "axios";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
-import { api } from "@/api/authentication-api";
-import { useLogin } from "@/hooks/auth-hooks";
+import { createContext, type ReactNode, useContext, useState } from "react";
 
 interface AuthData {
   userId: string;
