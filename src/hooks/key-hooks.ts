@@ -41,9 +41,10 @@ export const useWebAuthnOption = () => {
         const kdk = await crypto.subtle.importKey("raw", prf, "HKDF", false, [
           "deriveKey",
         ]);
+        const salt = new TextEncoder().encode("minobox:salt");
         const info = new TextEncoder().encode("minobox:key-encryption-key:v1");
         const passkeyKey = await crypto.subtle.deriveKey(
-          { name: "HKDF", hash: "SHA-256", info },
+          { name: "HKDF", hash: "SHA-256", salt, info },
           kdk,
           { name: "AES-GCM", length: 256 },
           false,

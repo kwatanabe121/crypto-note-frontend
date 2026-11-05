@@ -1,4 +1,10 @@
-import { createContext, type ReactNode, useContext, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useState,
+} from "react";
 
 interface PasskeyKey {
   key: CryptoKey;
@@ -31,4 +37,36 @@ export const useKey = () => {
   }
 
   return context;
+};
+
+export const usePasskeyRequired = () => {
+  const { passkeyKey } = useKey();
+
+  if (passkeyKey === null) {
+    throw Error(
+      "usePasskeyRequiredはAuthRequiredProvide内部で使用してください",
+    );
+  }
+
+  return { passkeyKey };
+};
+
+export const usePasskeyEncryption = () => {
+  const { passkeyKey } = usePasskeyRequired();
+
+  const encryptByPasskeyKey = useCallback(
+    async (data: ArrayBuffer) => {
+      return await crypto.subtle.encrypt("AES-GCM", passkeyKey.key, data);
+    },
+    [passkeyKey],
+  );
+
+  const decryptByPasskeyKey = useCallback(
+    async (encData: ArrayBuffer) => {
+      return await crypto.subtle.decrypt("AES-GCM", passkeyKey.key, encData);
+    },
+    [passkeyKey],
+  );
+
+  return { encryptByPasskeyKey, decryptByPasskeyKey };
 };

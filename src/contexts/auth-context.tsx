@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { useLogin } from "@/hooks/auth-hooks";
+import { useKey } from "./key-context";
 
 interface AuthData {
   userId: string;
@@ -45,19 +46,22 @@ export const useAuth = () => {
 export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
   const { authData } = useAuth();
   const { login } = useLogin();
+  const { passkeyKey } = useKey();
   const loginInProgress = useRef(false);
 
+  // 認証情報、パスキー導出鍵がない場合はログイン処理
+  const needLogin = authData === null || passkeyKey === null;
+
   useEffect(() => {
-    if (authData === null && !loginInProgress.current) {
+    if (needLogin && !loginInProgress.current) {
       loginInProgress.current = true;
       login().finally(() => {
         loginInProgress.current = false;
-        console.log("logged in");
       });
     }
-  }, [login, authData]);
+  }, [login, needLogin]);
 
-  if (authData === null) {
+  if (needLogin) {
     return null;
   }
 
