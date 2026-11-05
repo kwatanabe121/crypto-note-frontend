@@ -70,8 +70,12 @@ export const SignupFormPage = () => {
   const onSubmit = (data: SignupFormSchemaType) => {
     if (!token) return;
 
-    postVerifyEmail(data).then(({ data: option }) => {
-      if (!option.publicKey) return;
+    postVerifyEmail(data).then((res) => {
+      const option = {
+        publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(
+          res.data.publicKey,
+        ),
+      };
 
       // prf設定
       option.publicKey.extensions = {
@@ -83,23 +87,7 @@ export const SignupFormPage = () => {
         },
       };
 
-      // challengeを文字列からバイナリに変換
-      if (typeof option.publicKey.challenge === "string") {
-        option.publicKey.challenge = Uint8Array.fromBase64(
-          option.publicKey.challenge,
-          { alphabet: "base64url" },
-        );
-      }
-
-      // user id変換
-      if (typeof option.publicKey.user.id === "string") {
-        option.publicKey.user.id = new TextEncoder().encode(
-          option.publicKey.user.id,
-        ).buffer;
-      }
-
       // パスキー作成
-      console.log(option);
       navigator.credentials.create(option).then((cred) => {
         if (!(cred instanceof PublicKeyCredential)) return;
 

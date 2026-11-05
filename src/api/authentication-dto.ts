@@ -17,15 +17,15 @@ export interface PostVerifyEmailRequestParameter {
   displayName: string;
 }
 
+export interface PostVerifyEmailResponseParameter {
+  publicKey: PublicKeyCredentialCreationOptionsJSON;
+}
+
 export interface PostSignupCompleteReqestParamter {
   token: string;
   reg: RegistrationResponseJSON | AuthenticationResponseJSON;
   encryptedPasskeyName: string;
   keyWrap: string;
-}
-
-export interface PostStartLoginRequestParameter {
-  email: string;
 }
 
 export interface PostStartLoginResponseParameter {

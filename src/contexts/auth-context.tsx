@@ -1,4 +1,12 @@
-import { createContext, type ReactNode, useContext, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useLogin } from "@/hooks/auth-hooks";
 
 interface AuthData {
   userId: string;
@@ -9,22 +17,16 @@ interface AuthData {
 interface AuthContextType {
   authData: AuthData | null;
   setAuthData: (authData: AuthData | null) => void;
-
-  loginEmail: string | null;
-  setLoginEmail: (loginEmail: string | null) => void;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const [authData, setAuthData] = useState<AuthData | null>(null);
-  const [loginEmail, setLoginEmail] = useState<string | null>(null);
 
   const value: AuthContextType = {
     authData,
     setAuthData,
-    loginEmail,
-    setLoginEmail,
   };
 
   return <AuthContext value={value}>{children}</AuthContext>;
@@ -41,9 +43,21 @@ export const useAuth = () => {
 };
 
 export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
-  const context = useContext(AuthContext);
+  const { authData } = useAuth();
+  const { login } = useLogin();
+  const loginInProgress = useRef(false);
 
-  if (context === null) {
+  useEffect(() => {
+    if (authData === null && !loginInProgress.current) {
+      loginInProgress.current = true;
+      login().finally(() => {
+        loginInProgress.current = false;
+        console.log("logged in");
+      });
+    }
+  }, [login, authData]);
+
+  if (authData === null) {
     return null;
   }
 
