@@ -10,6 +10,9 @@ import {
   postVerifyEmail,
 } from "@/api/authentication-api";
 import { FormItem } from "@/components/form-item";
+import { usePasskeyEncryption } from "@/contexts/key-context";
+import { useWebAuthnOption } from "@/hooks/key-hooks";
+import { encodeBase64 } from "@/utility/base64";
 import type { SignupNotificationPageState } from "./signup-notification-page";
 
 const signupFormSchema = z.object({
@@ -34,6 +37,9 @@ type SignupFormSchemaType = z.infer<typeof signupFormSchema>;
 export const SignupFormPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { addPrfExtension, deletePrfExtension } = useWebAuthnOption();
+  const { encryptByPasskeyKey } = usePasskeyEncryption();
+
   const token = searchParams.get("token");
 
   const {
@@ -67,99 +73,48 @@ export const SignupFormPage = () => {
     }
   }, [token, setValue, navigate]);
 
-  const onSubmit = (data: SignupFormSchemaType) => {
+  const onSubmit = async (data: SignupFormSchemaType) => {
     if (!token) return;
 
-    postVerifyEmail(data).then((res) => {
-      const option = {
-        publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(
-          res.data.publicKey,
-        ),
-      };
+    // パスキー作成リクエスト
+    const res = await postVerifyEmail(data);
+    const option = {
+      publicKey: addPrfExtension(
+        PublicKeyCredential.parseCreationOptionsFromJSON(res.data.publicKey),
+      ) as PublicKeyCredentialCreationOptions,
+    };
 
-      // prf設定
-      option.publicKey.extensions = {
-        ...option.publicKey.extensions,
-        prf: {
-          eval: {
-            first: new TextEncoder().encode("minobox:key-derivation-key:v1"),
-          },
-        },
-      };
+    // パスキー作成
+    const cred = await navigator.credentials.create(option);
+    if (!(cred instanceof PublicKeyCredential)) return;
 
-      // パスキー作成
-      navigator.credentials.create(option).then((cred) => {
-        if (!(cred instanceof PublicKeyCredential)) return;
+    // prf結果抽出とPasskeyKey登録
+    const reg = (await deletePrfExtension(
+      cred.toJSON(),
+    )) as RegistrationResponseJSON;
 
-        const reg = cred.toJSON();
-        if (!reg.clientExtensionResults.prf?.results?.first) return;
-        const prfResult = reg.clientExtensionResults.prf.results.first;
-        delete reg.clientExtensionResults.prf.results; // prf結果はバックエンドに送らない
+    // 新規ユーザマスターキー作成
+    const userMasterKey = crypto.getRandomValues(new Uint8Array(32)).buffer;
+    const keyWrap = await encryptByPasskeyKey(userMasterKey);
+    const keyWrapBase64 = encodeBase64(keyWrap);
 
-        // パスキーのprfから導出した鍵を登録
-        const masterKeyRaw = new TextEncoder().encode(prfResult).buffer;
-        crypto.subtle
-          .importKey("raw", masterKeyRaw, "HKDF", false, ["deriveKey"])
-          .then((masterKey) => {
-            // kek(key encryption key)導出
-            const salt = new TextEncoder().encode("salt").buffer;
-            const info = new TextEncoder().encode(
-              "minobox:key-encryption-key:v1",
-            );
-            crypto.subtle
-              .deriveKey(
-                { name: "HKDF", hash: "SHA-256", salt, info },
-                masterKey,
-                { name: "AES-GCM", length: 256 },
-                false,
-                ["encrypt", "decrypt"],
-              )
-              .then((kek) => {
-                // パスキー名の暗号化
-                const iv = crypto.getRandomValues(new Uint8Array(12));
-                const passkeyName = new TextEncoder().encode("passkey_name");
-                crypto.subtle
-                  .encrypt({ name: "AES-GCM", iv }, kek, passkeyName)
-                  .then((encryptedPasskeyNameRaw) => {
-                    // ユーザマスタキーの作成と暗号化
-                    const iv = crypto.getRandomValues(new Uint8Array(12));
-                    const userMasterKey = crypto.getRandomValues(
-                      new Uint8Array(32),
-                    );
-                    crypto.subtle
-                      .encrypt({ name: "AES-GCM", iv }, kek, userMasterKey)
-                      .then((keyWrapRaw) => {
-                        // サインアップ完了処理
-                        const encryptedPasskeyNameBase64 = new Uint8Array(
-                          encryptedPasskeyNameRaw,
-                        ).toBase64({
-                          alphabet: "base64url",
-                          omitPadding: true,
-                        });
-                        const keyWrapBase64 = new Uint8Array(
-                          keyWrapRaw,
-                        ).toBase64({
-                          alphabet: "base64url",
-                          omitPadding: true,
-                        });
+    // パスキー名
+    const passkeyName = new TextEncoder().encode("passkey name").buffer;
+    const encryptedPasskeyNameBase64 = encodeBase64(passkeyName);
 
-                        postSignupComplete({
-                          token,
-                          reg,
-                          encryptedPasskeyName: encryptedPasskeyNameBase64,
-                          keyWrap: keyWrapBase64,
-                        }).then((_) => {
-                          navigate("/auth/signup/notification", {
-                            state: {
-                              kind: "completed",
-                            } satisfies SignupNotificationPageState,
-                          });
-                        });
-                      });
-                  });
-              });
-          });
-      });
+    // サインアップ完了処理
+    await postSignupComplete({
+      token,
+      reg,
+      encryptedPasskeyName: encryptedPasskeyNameBase64,
+      keyWrap: keyWrapBase64,
+    });
+
+    // 画面遷移
+    navigate("/auth/signup/notification", {
+      state: {
+        kind: "completed",
+      } satisfies SignupNotificationPageState,
     });
   };
 

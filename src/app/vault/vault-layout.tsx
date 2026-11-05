@@ -3,7 +3,7 @@ import { Outlet } from "react-router";
 
 export const VaultLayout = () => {
   return (
-    <Box className="w-lg mx-auto mt-10 flex flex-col">
+    <Box className="m-4 flex flex-col">
       <Outlet />
     </Box>
   );
