@@ -2,7 +2,6 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 
 interface PasskeyKey {
   key: CryptoKey;
-  passkeyId: string;
   passkeyCredId: ArrayBuffer;
 }
 

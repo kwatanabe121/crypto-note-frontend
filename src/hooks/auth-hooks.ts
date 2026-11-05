@@ -5,6 +5,7 @@ import { postFinishLogin, postStartLogin } from "@/api/authentication-api";
 import { deleteSession, getSession } from "@/api/session-api";
 import { useAuth } from "@/contexts/auth-context";
 import { decodeBase64 } from "@/utility/base64";
+import { useWebAuthnOption } from "./key-hooks";
 
 export const useGetSession = () => {
   const { setAuthData } = useAuth();
@@ -22,30 +23,36 @@ export const useGetSession = () => {
 
 export const useLogin = () => {
   const { getAndSetSession } = useGetSession();
+  const { addPrfExtension, deletePrfExtension } = useWebAuthnOption();
 
   const login = useCallback(async () => {
     // チャレンジ発行
     const res = await postStartLogin();
-    const option = {
-      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(
+    const publicKey = addPrfExtension(
+      PublicKeyCredential.parseRequestOptionsFromJSON(
         res.data.requestChallengeResponse.publicKey,
       ),
+    );
+    const option = {
+      publicKey,
       mediation: res.data.requestChallengeResponse.mediation,
     };
 
     // パスキーによる署名
     const cred = await navigator.credentials.get(option);
-    console.log(cred);
     if (!(cred instanceof PublicKeyCredential)) {
       return;
     }
 
+    // prf結果を削除
+    const reg = await deletePrfExtension(cred.toJSON());
+
     // 署名検証
-    await postFinishLogin({ token: res.data.token, reg: cred.toJSON() });
+    await postFinishLogin({ token: res.data.token, reg });
 
     // セッション情報を認証contextに設定
     await getAndSetSession();
-  }, [getAndSetSession]);
+  }, [getAndSetSession, addPrfExtension, deletePrfExtension]);
 
   return { login };
 };
