@@ -4,7 +4,9 @@ import {
   useCallback,
   useContext,
   useRef,
+  useState,
 } from "react";
+import { decrypt, encrypt } from "@/utility/encryption";
 
 interface PasskeyKey {
   key: CryptoKey;
@@ -18,6 +20,7 @@ interface UserMasterKey {
 interface KeyContextType {
   getPasskeyKey: () => PasskeyKey | null;
   setPasskeyKey: (key: PasskeyKey | null) => void;
+  passkeyKey: PasskeyKey | null;
 
   getUserMasterKey: () => UserMasterKey | null;
   setUserMasterKey: (key: UserMasterKey | null) => void;
@@ -27,13 +30,16 @@ const KeyContext = createContext<KeyContextType | null>(null);
 
 export const KeyContextProvider = ({ children }: { children: ReactNode }) => {
   const passkey = useRef<PasskeyKey | null>(null);
+  const [passkeyState, setPasskeyState] = useState<PasskeyKey | null>(null);
   const userMasterKey = useRef<UserMasterKey | null>(null);
 
   const value: KeyContextType = {
     getPasskeyKey: () => passkey.current,
     setPasskeyKey: (key: PasskeyKey | null) => {
       passkey.current = key;
+      setPasskeyState(key);
     },
+    passkeyKey: passkeyState,
 
     getUserMasterKey: () => userMasterKey.current,
     setUserMasterKey: (key: UserMasterKey | null) => {
@@ -75,18 +81,20 @@ export const usePasskeyEncryption = () => {
       if (passkeyKey === null) {
         throw Error("passkey-key not set.");
       }
-      return await crypto.subtle.encrypt("AES-GCM", passkeyKey.key, data);
+
+      return await encrypt(data, passkeyKey.key);
     },
     [getPasskeyKey],
   );
 
   const decryptByPasskeyKey = useCallback(
-    async (encData: ArrayBuffer) => {
+    async (data: ArrayBuffer) => {
       const passkeyKey = getPasskeyKey();
       if (passkeyKey === null) {
         throw Error("passkey-key not set.");
       }
-      return await crypto.subtle.decrypt("AES-GCM", passkeyKey.key, encData);
+
+      return await decrypt(data, passkeyKey.key);
     },
     [getPasskeyKey],
   );
@@ -103,18 +111,20 @@ export const useUserMasterKeyEncryption = () => {
       if (userMasterKey === null) {
         throw Error("user-master-key not set");
       }
-      return await crypto.subtle.encrypt("AES-GCM", userMasterKey.key, data);
+
+      return await encrypt(data, userMasterKey.key);
     },
     [getUserMasterKey],
   );
 
   const decryptByUserMasterKey = useCallback(
-    async (encData: ArrayBuffer) => {
+    async (data: ArrayBuffer) => {
       const userMasterKey = getUserMasterKey();
       if (userMasterKey === null) {
         throw Error("user-master-key not set");
       }
-      return await crypto.subtle.decrypt("AES-GCM", userMasterKey.key, encData);
+
+      return await decrypt(data, userMasterKey.key);
     },
     [getUserMasterKey],
   );

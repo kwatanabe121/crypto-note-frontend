@@ -6,8 +6,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { getUserMasterKeyWrap } from "@/api/key-api";
 import { useLogin } from "@/hooks/auth-hooks";
-import { useKey } from "./key-context";
+import { decodeBase64, encodeBase64 } from "@/utility/base64";
+import { useKey, usePasskeyEncryption } from "./key-context";
 
 interface AuthData {
   userId: string;
@@ -46,11 +48,12 @@ export const useAuth = () => {
 export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
   const { authData } = useAuth();
   const { login } = useLogin();
-  const { getPasskeyKey } = useKey();
+  const { passkeyKey, getUserMasterKey, setUserMasterKey } = useKey();
+  const { decryptByPasskeyKey } = usePasskeyEncryption();
   const loginInProgress = useRef(false);
 
   // 認証情報、パスキー導出鍵がない場合はログイン処理が必要
-  const needLogin = authData === null || getPasskeyKey() === null;
+  const needLogin = authData === null || passkeyKey === null;
 
   useEffect(() => {
     if (needLogin && !loginInProgress.current) {
@@ -60,6 +63,28 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
       });
     }
   }, [login, needLogin]);
+
+  useEffect(() => {
+    (async () => {
+      if (getUserMasterKey() === null && passkeyKey !== null) {
+        // ユーザマスターキー取得API実行
+        const passkeyCredId = encodeBase64(passkeyKey.passkeyCredId);
+        const res = await getUserMasterKeyWrap({ passkeyCredId });
+
+        // パスキー鍵で復号しコンテキストに登録
+        const userMasterKeyWrap = decodeBase64(res.data.keyWrap);
+        const userMasterKeyRaw = await decryptByPasskeyKey(userMasterKeyWrap);
+        const userMasterKey = await crypto.subtle.importKey(
+          "raw",
+          userMasterKeyRaw,
+          "AES-GCM",
+          false,
+          ["encrypt", "decrypt"],
+        );
+        setUserMasterKey({ key: userMasterKey });
+      }
+    })();
+  }, [passkeyKey, getUserMasterKey, setUserMasterKey, decryptByPasskeyKey]);
 
   if (needLogin) {
     return null;
