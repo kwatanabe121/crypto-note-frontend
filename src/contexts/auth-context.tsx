@@ -81,7 +81,10 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
           false,
           ["encrypt", "decrypt"],
         );
-        setUserMasterKey({ key: userMasterKey });
+        setUserMasterKey({
+          key: userMasterKey,
+          userMasterKeyId: res.data.userMasterKeyId,
+        });
       }
     })();
   }, [passkeyKey, getUserMasterKey, setUserMasterKey, decryptByPasskeyKey]);

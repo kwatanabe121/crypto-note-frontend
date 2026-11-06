@@ -15,6 +15,7 @@ interface PasskeyKey {
 
 interface UserMasterKey {
   key: CryptoKey;
+  userMasterKeyId: string;
 }
 
 interface KeyContextType {
@@ -24,6 +25,7 @@ interface KeyContextType {
 
   getUserMasterKey: () => UserMasterKey | null;
   setUserMasterKey: (key: UserMasterKey | null) => void;
+  userMasterKey: UserMasterKey | null;
 }
 
 const KeyContext = createContext<KeyContextType | null>(null);
@@ -32,6 +34,8 @@ export const KeyContextProvider = ({ children }: { children: ReactNode }) => {
   const passkey = useRef<PasskeyKey | null>(null);
   const [passkeyState, setPasskeyState] = useState<PasskeyKey | null>(null);
   const userMasterKey = useRef<UserMasterKey | null>(null);
+  const [userMasterKeyState, setUserMasterKeyState] =
+    useState<UserMasterKey | null>(null);
 
   const value: KeyContextType = {
     getPasskeyKey: () => passkey.current,
@@ -44,7 +48,9 @@ export const KeyContextProvider = ({ children }: { children: ReactNode }) => {
     getUserMasterKey: () => userMasterKey.current,
     setUserMasterKey: (key: UserMasterKey | null) => {
       userMasterKey.current = key;
+      setUserMasterKeyState(key);
     },
+    userMasterKey: userMasterKeyState,
   };
 
   return <KeyContext value={value}>{children}</KeyContext>;
@@ -100,6 +106,18 @@ export const usePasskeyEncryption = () => {
   );
 
   return { encryptByPasskeyKey, decryptByPasskeyKey };
+};
+
+export const useUserMasterKeyRequired = () => {
+  const { userMasterKey } = useKey();
+
+  if (userMasterKey === null) {
+    throw Error(
+      "useUserMasterKeyRequiredはAuthRequiredProviderの内部で実行してください",
+    );
+  }
+
+  return { userMasterKey };
 };
 
 export const useUserMasterKeyEncryption = () => {
