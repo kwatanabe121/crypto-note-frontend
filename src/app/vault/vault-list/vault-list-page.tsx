@@ -2,17 +2,22 @@ import { Box, Button } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { getVaultList } from "@/api/vault-api";
-import type { VaultResponse } from "@/api/vault-dto";
+import { useVault } from "@/contexts/vault-context";
 import { CreateVaultDialog } from "./create-vault-dialog";
+import { VaultItem } from "./vault-item";
 
 export const VaultListPage = () => {
-  const [vaultList, setVaultList] = useState<VaultResponse[]>([]);
   const [open, setOpen] = useState(false);
+  const { vaultDataMap, setVaultDataMap } = useVault();
 
   const refresh = useCallback(async () => {
     const res = await getVaultList();
-    setVaultList(res.data);
-  }, []);
+    const newMap = new Map();
+    res.data.forEach((vaultResponse) => {
+      newMap.set(vaultResponse.id, vaultResponse);
+    });
+    setVaultDataMap(newMap);
+  }, [setVaultDataMap]);
 
   useEffect(() => {
     refresh();
@@ -21,6 +26,8 @@ export const VaultListPage = () => {
   const onCreateNew = () => {
     setOpen(true);
   };
+
+  const vaultEntries = [...vaultDataMap.entries()];
 
   return (
     <Box>
@@ -33,8 +40,8 @@ export const VaultListPage = () => {
         新規保管庫
       </Button>
       <Box>
-        {vaultList.map((vault) => {
-          return <Box key={vault.id}>{vault.id}</Box>;
+        {vaultEntries.map(([id, vaultData]) => {
+          return <VaultItem key={id} vaultData={vaultData} />;
         })}
       </Box>
 
