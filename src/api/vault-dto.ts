@@ -1,4 +1,8 @@
-export interface VaultResponse {
+export interface GetVaultRequestParameter {
+  vaultId: string;
+}
+
+export interface GetVaultResponse {
   id: string;
   ownerUserId: string;
   currentVaultKeyId: string;
@@ -6,7 +10,7 @@ export interface VaultResponse {
   updatedAt: string;
 }
 
-export type GetVaultListResponseParameter = VaultResponse[];
+export type GetVaultListResponseParameter = GetVaultResponse[];
 
 export interface PostCreateVaultRequestParameter {
   vaultNameBase64: string;

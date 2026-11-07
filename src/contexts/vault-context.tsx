@@ -3,10 +3,19 @@ import {
   type Dispatch,
   type ReactNode,
   type SetStateAction,
+  useCallback,
   useContext,
   useState,
 } from "react";
-import type { VaultResponse } from "@/api/vault-dto";
+import { getVaultKeyWrap } from "@/api/key-api";
+import { getVault, getVaultList } from "@/api/vault-api";
+import type { GetVaultResponse } from "@/api/vault-dto";
+import { decodeBase64 } from "@/utility/base64";
+import { decrypt } from "@/utility/encryption";
+import {
+  useUserMasterKeyEncryption,
+  useUserMasterKeyRequired,
+} from "./key-context";
 
 interface VaultKeyData {
   vaultKeyId: string;
@@ -15,8 +24,8 @@ interface VaultKeyData {
 }
 
 interface VaultContextType {
-  vaultDataMap: Map<string, VaultResponse>;
-  setVaultDataMap: Dispatch<SetStateAction<Map<string, VaultResponse>>>;
+  vaultDataMap: Map<string, GetVaultResponse>;
+  setVaultDataMap: Dispatch<SetStateAction<Map<string, GetVaultResponse>>>;
 
   vaultKeyDataMap: Map<string, VaultKeyData>;
   setVaultKeyDataMap: Dispatch<SetStateAction<Map<string, VaultKeyData>>>;
@@ -25,9 +34,9 @@ interface VaultContextType {
 const VaultContext = createContext<VaultContextType | null>(null);
 
 export const VaultContextProvider = ({ children }: { children: ReactNode }) => {
-  const [vaultDataMap, setVaultDataMap] = useState<Map<string, VaultResponse>>(
-    new Map(),
-  );
+  const [vaultDataMap, setVaultDataMap] = useState<
+    Map<string, GetVaultResponse>
+  >(new Map());
   const [vaultKeyDataMap, setVaultKeyDataMap] = useState<
     Map<string, VaultKeyData>
   >(new Map());
@@ -50,4 +59,75 @@ export const useVault = () => {
   }
 
   return context;
+};
+
+export const useGetVaultData = () => {
+  const { setVaultDataMap, setVaultKeyDataMap } = useVault();
+  const { decryptByUserMasterKey } = useUserMasterKeyEncryption();
+  const { userMasterKey } = useUserMasterKeyRequired();
+
+  const getAndSetVaultDataList = useCallback(async () => {
+    const res = await getVaultList();
+    const newMap = new Map();
+    res.data.forEach((vaultResponse) => {
+      newMap.set(vaultResponse.id, vaultResponse);
+    });
+    setVaultDataMap(newMap);
+  }, [setVaultDataMap]);
+
+  const getAndSetVaultData = useCallback(
+    async (vaultId: string) => {
+      const res = await getVault({ vaultId });
+      setVaultDataMap((prev) => {
+        const newMap = new Map(prev);
+        newMap.set(res.data.id, res.data);
+        return newMap;
+      });
+    },
+    [setVaultDataMap],
+  );
+
+  const getAndSetVaultKeyData = useCallback(
+    async (vaultKeyId: string) => {
+      // 保管庫鍵取得API実行
+      const res = await getVaultKeyWrap({
+        vaultKeyId,
+      });
+
+      // ユーザマスターキー照合
+      if (res.data.wrapperUserMasterKeyId !== userMasterKey.userMasterKeyId) {
+        return;
+      }
+
+      // 保管庫鍵のラップを解除
+      const keyWrap = decodeBase64(res.data.keyWrap);
+      const vaultKeyRaw = await decryptByUserMasterKey(keyWrap);
+      const vaultKey = await crypto.subtle.importKey(
+        "raw",
+        vaultKeyRaw,
+        "AES-GCM",
+        false,
+        ["encrypt", "decrypt"],
+      );
+
+      // 保管庫名取得
+      const encVaultName = decodeBase64(res.data.vaultName);
+      const vaultNameBuffer = await decrypt(encVaultName, vaultKey);
+      const vaultName = new TextDecoder().decode(vaultNameBuffer);
+
+      // 保管庫鍵情報をセット
+      setVaultKeyDataMap((prev) => {
+        const newMap = new Map(prev);
+        newMap.set(res.data.vaultKeyId, {
+          vaultKeyId: res.data.vaultKeyId,
+          key: vaultKey,
+          vaultName,
+        });
+        return newMap;
+      });
+    },
+    [decryptByUserMasterKey, setVaultKeyDataMap, userMasterKey],
+  );
+
+  return { getAndSetVaultDataList, getAndSetVaultKeyData, getAndSetVaultData };
 };

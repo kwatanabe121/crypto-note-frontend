@@ -1,23 +1,18 @@
 import { Box, Button } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { getVaultList } from "@/api/vault-api";
-import { useVault } from "@/contexts/vault-context";
+import { useGetVaultData, useVault } from "@/contexts/vault-context";
 import { CreateVaultDialog } from "./create-vault-dialog";
 import { VaultItem } from "./vault-item";
 
 export const VaultListPage = () => {
   const [open, setOpen] = useState(false);
-  const { vaultDataMap, setVaultDataMap } = useVault();
+  const { vaultDataMap } = useVault();
+  const { getAndSetVaultDataList } = useGetVaultData();
 
   const refresh = useCallback(async () => {
-    const res = await getVaultList();
-    const newMap = new Map();
-    res.data.forEach((vaultResponse) => {
-      newMap.set(vaultResponse.id, vaultResponse);
-    });
-    setVaultDataMap(newMap);
-  }, [setVaultDataMap]);
+    getAndSetVaultDataList();
+  }, [getAndSetVaultDataList]);
 
   useEffect(() => {
     refresh();
