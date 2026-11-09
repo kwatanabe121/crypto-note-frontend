@@ -1,6 +1,8 @@
 import type { RouteObject } from "react-router";
+import { NodePage } from "./vault-content/node-page";
+import { VaultContentLayout } from "./vault-content/vault-content-layout";
+import { VaultTopPage } from "./vault-content/vault-top-page";
 import { VaultListPage } from "./vault-list/vault-list-page";
-import { VaultTopPage } from "./vault-top/vault-top-page";
 
 export const vaultRouter: RouteObject[] = [
   {
@@ -8,7 +10,17 @@ export const vaultRouter: RouteObject[] = [
     Component: VaultListPage,
   },
   {
-    path: ":id",
-    Component: VaultTopPage,
+    path: ":vaultId",
+    element: <VaultContentLayout />,
+    children: [
+      {
+        index: true,
+        Component: VaultTopPage,
+      },
+      {
+        path: "node/:nodeId",
+        Component: NodePage,
+      },
+    ],
   },
 ];

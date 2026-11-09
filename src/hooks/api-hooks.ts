@@ -1,6 +1,8 @@
 import { getUserMasterKeyWrap, getVaultKeyWrap } from "@/api/key-api";
 import { getSession } from "@/api/session-api";
 import {
+  getNode,
+  getNodeChildren,
   getVault,
   getVaultChildren,
   getVaultList,
@@ -32,6 +34,8 @@ export const useVaultApi = () => {
     getVault: apiCallOrLogin(getVault),
     postCreateVault: apiCallOrLogin(postCreateVault),
     getVaultChildren: apiCallOrLogin(getVaultChildren),
+    getNodeChildren: apiCallOrLogin(getNodeChildren),
     postCreateNode: apiCallOrLogin(postCreateNode),
+    getNode: apiCallOrLogin(getNode),
   };
 };

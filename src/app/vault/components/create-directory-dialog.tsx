@@ -32,7 +32,7 @@ interface CreateDirectoryDialogProps {
   onClose: () => void;
   refresh: () => void;
   vaultId: string;
-  parentId?: string;
+  nodeId?: string;
 }
 
 export const CreateDirectoryDialog = ({
@@ -40,7 +40,7 @@ export const CreateDirectoryDialog = ({
   onClose,
   refresh,
   vaultId,
-  parentId,
+  nodeId,
 }: CreateDirectoryDialogProps) => {
   const {
     handleSubmit,
@@ -75,7 +75,7 @@ export const CreateDirectoryDialog = ({
         vaultId,
         kind: "directory",
         vaultKeyId: vaultKeyData.vaultKeyId,
-        parentId: parentId ?? null,
+        parentId: nodeId ?? null,
         metadataBase64,
       },
     };

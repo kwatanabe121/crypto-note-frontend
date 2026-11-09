@@ -73,3 +73,9 @@ export interface PostCreateNodeResponseParameter {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface GetNodeRequestParameter {
+  nodeId: string;
+}
+
+export type GetNodeResponseParameter = LatestNodeRevision;

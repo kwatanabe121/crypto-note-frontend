@@ -1,9 +1,11 @@
 import { Box, Button } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
+import type { LatestNodeRevision } from "@/api/vault-dto";
 import {
   useGetVaultData,
   useVault,
+  useVaultDataRequired,
   useVaultEncryption,
 } from "@/contexts/vault-context";
 import { decodeBase64 } from "@/core/crypto/base64";
@@ -26,53 +28,34 @@ interface NodeData {
 
 interface VaultExplorerProps {
   vaultId: string;
-  parentNodeId?: string;
+  nodeId?: string;
 }
 
-export const VaultExplorer = ({ vaultId }: VaultExplorerProps) => {
+export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
   const navigate = useNavigate();
-  const { vaultDataMap, vaultKeyDataMap } = useVault();
-  const { getAndSetVaultData, getAndSetVaultKeyData } = useGetVaultData();
-  const { getVaultChildren } = useVaultApi();
+  const { vaultKeyData } = useVaultDataRequired(vaultId);
+  const { getVaultChildren, getNodeChildren, getNode } = useVaultApi();
   const { decryptByVaultKey } = useVaultEncryption(vaultId);
+
+  const [nodeData, setNodeData] = useState<LatestNodeRevision | null>(null);
 
   const [nodes, setNodes] = useState<NodeData[] | null>(null);
   const [open, setOpen] = useState(false);
 
-  const vaultData = vaultDataMap.get(vaultId);
-  const vaultKeyData = vaultData
-    ? vaultKeyDataMap.get(vaultData.currentVaultKeyId)
-    : undefined;
-
-  useEffect(() => {
-    if (!vaultData) {
-      try {
-        getAndSetVaultData(vaultId);
-      } catch {
-        navigate("/vault");
-      }
-    }
-
-    if (vaultData && !vaultKeyData) {
-      try {
-        getAndSetVaultKeyData(vaultData.currentVaultKeyId);
-      } catch {
-        navigate("/vault");
-      }
-    }
-  }, [
-    vaultData,
-    vaultKeyData,
-    vaultId,
-    getAndSetVaultData,
-    getAndSetVaultKeyData,
-    navigate,
-  ]);
-
   const refresh = useCallback(async () => {
-    const res = await getVaultChildren({ vaultId });
+    let nodeRevisions: LatestNodeRevision[];
+    if (nodeId) {
+      // 子ノード一覧を取得
+      const res = await getNodeChildren({ nodeId });
+      nodeRevisions = res.data;
+    } else {
+      // 保管庫rootを取得
+      const res = await getVaultChildren({ vaultId });
+      nodeRevisions = res.data;
+    }
+
     const resNodes = await Promise.all(
-      res.data.map(async (node) => {
+      nodeRevisions.map(async (node) => {
         // メタデータの復号
         const metadataBuffer = await decryptByVaultKey(
           decodeBase64(node.metadataPayload),
@@ -90,11 +73,34 @@ export const VaultExplorer = ({ vaultId }: VaultExplorerProps) => {
     );
 
     setNodes(resNodes);
-  }, [getVaultChildren, vaultId, decryptByVaultKey]);
+  }, [getVaultChildren, getNodeChildren, vaultId, nodeId, decryptByVaultKey]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    (async () => {
+      if (nodeId) {
+        const res = await getNode({ nodeId });
+        setNodeData(res.data);
+      }
+    })();
+  }, [nodeId, getNode]);
+
+  const onGoUp = () => {
+    if (!nodeId) {
+      navigate(`/vault`);
+    }
+
+    if (!nodeData) {
+      return;
+    } else if (nodeData.parentId) {
+      navigate(`/vault/${vaultId}/node/${nodeData.parentId}`);
+    } else {
+      navigate(`/vault/${vaultId}`);
+    }
+  };
 
   const onCreateNode = () => {
     setOpen(true);
@@ -102,11 +108,12 @@ export const VaultExplorer = ({ vaultId }: VaultExplorerProps) => {
 
   return (
     <Box>
-      <Box>
-        <Link to="/vault">保管庫一覧画面</Link>
-      </Box>
-
       <Box>{vaultKeyData?.vaultName}</Box>
+      <Box>
+        <Button onClick={onGoUp} variant="outlined">
+          {nodeId ? "親フォルダ" : "保管庫一覧"}
+        </Button>
+      </Box>
       <Button variant="contained" onClick={onCreateNode}>
         新規
       </Button>
@@ -114,7 +121,13 @@ export const VaultExplorer = ({ vaultId }: VaultExplorerProps) => {
         {nodes === null
           ? "loading"
           : nodes.map((node) => {
-              return <Box key={node.nodeId}>{node.metadata.name}</Box>;
+              return (
+                <Box key={node.nodeId}>
+                  <Link to={`/vault/${vaultId}/node/${node.nodeId}`}>
+                    {node.metadata.name}
+                  </Link>
+                </Box>
+              );
             })}
       </Box>
 
@@ -125,6 +138,7 @@ export const VaultExplorer = ({ vaultId }: VaultExplorerProps) => {
         }}
         refresh={refresh}
         vaultId={vaultId}
+        nodeId={nodeId}
       />
     </Box>
   );

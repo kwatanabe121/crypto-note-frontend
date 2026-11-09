@@ -179,7 +179,7 @@ export const VaultDataProvider = ({
   return <>{children}</>;
 };
 
-export const useVaultEncryption = (vaultId: string) => {
+export const useVaultDataRequired = (vaultId: string) => {
   const { vaultDataMap, vaultKeyDataMap } = useVault();
   const vaultData = vaultDataMap.get(vaultId);
   const vaultKeyData = vaultData
@@ -189,6 +189,12 @@ export const useVaultEncryption = (vaultId: string) => {
   if (vaultData === undefined || vaultKeyData === undefined) {
     throw Error("useVaultEncryptionはVaultDataProviderの中で使用してください");
   }
+
+  return { vaultData, vaultKeyData };
+};
+
+export const useVaultEncryption = (vaultId: string) => {
+  const { vaultKeyData } = useVaultDataRequired(vaultId);
 
   const encryptByVaultKey = useCallback(
     async (data: ArrayBuffer) => {
