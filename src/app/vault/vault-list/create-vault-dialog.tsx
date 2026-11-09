@@ -17,9 +17,9 @@ import {
   useUserMasterKeyEncryption,
   useUserMasterKeyRequired,
 } from "@/contexts/key-context";
+import { encodeBase64 } from "@/core/crypto/base64";
+import { encrypt } from "@/core/crypto/encryption";
 import { useVaultApi } from "@/hooks/api-hooks";
-import { encodeBase64 } from "@/utility/base64";
-import { encrypt } from "@/utility/encryption";
 
 const createVaultSchema = z.object({
   name: z

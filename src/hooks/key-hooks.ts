@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useKey } from "@/contexts/key-context";
-import { decodeBase64 } from "@/utility/base64";
+import { decodeBase64 } from "@/core/crypto/base64";
 
 export const useWebAuthnOption = () => {
   const { setPasskeyKey } = useKey();

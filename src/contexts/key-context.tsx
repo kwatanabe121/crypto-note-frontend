@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { decrypt, encrypt } from "@/utility/encryption";
+import { decrypt, encrypt } from "@/core/crypto/encryption";
 
 interface PasskeyKey {
   key: CryptoKey;

@@ -6,9 +6,9 @@ import {
   useRef,
   useState,
 } from "react";
+import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
 import { useKeyApi } from "@/hooks/api-hooks";
 import { useLogin } from "@/hooks/auth-hooks";
-import { decodeBase64, encodeBase64 } from "@/utility/base64";
 import { useKey, usePasskeyEncryption } from "./key-context";
 
 interface AuthData {

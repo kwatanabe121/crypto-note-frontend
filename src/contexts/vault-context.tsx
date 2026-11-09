@@ -5,16 +5,19 @@ import {
   type SetStateAction,
   useCallback,
   useContext,
+  useEffect,
   useState,
 } from "react";
 import type { GetVaultResponse } from "@/api/vault-dto";
+import { decodeBase64 } from "@/core/crypto/base64";
+import { decrypt, encrypt } from "@/core/crypto/encryption";
 import { useKeyApi, useVaultApi } from "@/hooks/api-hooks";
-import { decodeBase64 } from "@/utility/base64";
-import { decrypt } from "@/utility/encryption";
 import {
   useUserMasterKeyEncryption,
   useUserMasterKeyRequired,
 } from "./key-context";
+
+type VaultData = GetVaultResponse;
 
 interface VaultKeyData {
   vaultKeyId: string;
@@ -23,8 +26,8 @@ interface VaultKeyData {
 }
 
 interface VaultContextType {
-  vaultDataMap: Map<string, GetVaultResponse>;
-  setVaultDataMap: Dispatch<SetStateAction<Map<string, GetVaultResponse>>>;
+  vaultDataMap: Map<string, VaultData>;
+  setVaultDataMap: Dispatch<SetStateAction<Map<string, VaultData>>>;
 
   vaultKeyDataMap: Map<string, VaultKeyData>;
   setVaultKeyDataMap: Dispatch<SetStateAction<Map<string, VaultKeyData>>>;
@@ -33,9 +36,9 @@ interface VaultContextType {
 const VaultContext = createContext<VaultContextType | null>(null);
 
 export const VaultContextProvider = ({ children }: { children: ReactNode }) => {
-  const [vaultDataMap, setVaultDataMap] = useState<
-    Map<string, GetVaultResponse>
-  >(new Map());
+  const [vaultDataMap, setVaultDataMap] = useState<Map<string, VaultData>>(
+    new Map(),
+  );
   const [vaultKeyDataMap, setVaultKeyDataMap] = useState<
     Map<string, VaultKeyData>
   >(new Map());
@@ -136,4 +139,70 @@ export const useGetVaultData = () => {
   );
 
   return { getAndSetVaultDataList, getAndSetVaultKeyData, getAndSetVaultData };
+};
+
+export const VaultDataProvider = ({
+  vaultId,
+  children,
+}: {
+  vaultId: string;
+  children: ReactNode;
+}) => {
+  const { vaultDataMap, vaultKeyDataMap } = useVault();
+  const vaultData = vaultDataMap.get(vaultId);
+  const currentVaultKeyData = vaultData
+    ? vaultKeyDataMap.get(vaultData.currentVaultKeyId)
+    : undefined;
+
+  const { getAndSetVaultData, getAndSetVaultKeyData } = useGetVaultData();
+
+  useEffect(() => {
+    (async () => {
+      if (vaultData === undefined) {
+        await getAndSetVaultData(vaultId);
+      } else if (currentVaultKeyData === undefined) {
+        await getAndSetVaultKeyData(vaultData.currentVaultKeyId);
+      }
+    })();
+  }, [
+    getAndSetVaultData,
+    getAndSetVaultKeyData,
+    vaultData,
+    currentVaultKeyData,
+    vaultId,
+  ]);
+
+  if (vaultData === undefined || currentVaultKeyData === undefined) {
+    return null;
+  }
+
+  return <>{children}</>;
+};
+
+export const useVaultEncryption = (vaultId: string) => {
+  const { vaultDataMap, vaultKeyDataMap } = useVault();
+  const vaultData = vaultDataMap.get(vaultId);
+  const vaultKeyData = vaultData
+    ? vaultKeyDataMap.get(vaultData.currentVaultKeyId)
+    : undefined;
+
+  if (vaultData === undefined || vaultKeyData === undefined) {
+    throw Error("useVaultEncryptionはVaultDataProviderの中で使用してください");
+  }
+
+  const encryptByVaultKey = useCallback(
+    async (data: ArrayBuffer) => {
+      return await encrypt(data, vaultKeyData.key);
+    },
+    [vaultKeyData],
+  );
+
+  const decryptByVaultKey = useCallback(
+    async (data: ArrayBuffer) => {
+      return await decrypt(data, vaultKeyData.key);
+    },
+    [vaultKeyData],
+  );
+
+  return { encryptByVaultKey, decryptByVaultKey, vaultKeyData };
 };

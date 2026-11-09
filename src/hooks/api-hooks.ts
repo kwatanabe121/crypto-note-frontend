@@ -4,6 +4,7 @@ import {
   getVault,
   getVaultChildren,
   getVaultList,
+  postCreateNode,
   postCreateVault,
 } from "@/api/vault-api";
 import { useApiCallOrLogin } from "./auth-hooks";
@@ -31,5 +32,6 @@ export const useVaultApi = () => {
     getVault: apiCallOrLogin(getVault),
     postCreateVault: apiCallOrLogin(postCreateVault),
     getVaultChildren: apiCallOrLogin(getVaultChildren),
+    postCreateNode: apiCallOrLogin(postCreateNode),
   };
 };

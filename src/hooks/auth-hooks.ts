@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { postFinishLogin, postStartLogin } from "@/api/authentication-api";
 import { deleteSession, getSession } from "@/api/session-api";
 import { useAuth } from "@/contexts/auth-context";
-import { decodeBase64 } from "@/utility/base64";
+import { decodeBase64 } from "@/core/crypto/base64";
 import { useWebAuthnOption } from "./key-hooks";
 
 export const useGetSession = () => {

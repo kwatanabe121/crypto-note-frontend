@@ -11,8 +11,8 @@ import {
 } from "@/api/authentication-api";
 import { FormItem } from "@/components/form-item";
 import { usePasskeyEncryption } from "@/contexts/key-context";
+import { encodeBase64 } from "@/core/crypto/base64";
 import { useWebAuthnOption } from "@/hooks/key-hooks";
-import { encodeBase64 } from "@/utility/base64";
 import type { SignupNotificationPageState } from "./signup-notification-page";
 
 const signupFormSchema = z.object({

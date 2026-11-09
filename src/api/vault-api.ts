@@ -1,8 +1,13 @@
+import { serializeChunks } from "@/core/data/chunk";
 import { api } from "./api";
 import type {
+  GetVaultChildrenRequestParameter,
+  GetVaultChildrenResponseParameter,
   GetVaultListResponseParameter,
   GetVaultRequestParameter,
   GetVaultResponse,
+  PostCreateNodeRequestParameter,
+  PostCreateNodeResponseParameter,
   PostCreateVaultRequestParameter,
   PostCreateVaultResponseParameter,
 } from "./vault-dto";
@@ -17,4 +22,21 @@ export const getVault = (params: GetVaultRequestParameter) => {
 
 export const postCreateVault = (params: PostCreateVaultRequestParameter) => {
   return api.post<PostCreateVaultResponseParameter>("/api/vault", params);
+};
+
+export const getVaultChildren = (params: GetVaultChildrenRequestParameter) => {
+  return api.get<GetVaultChildrenResponseParameter>(
+    `/api/vault/${params.vaultId}/children`,
+  );
+};
+
+export const postCreateNode = (params: PostCreateNodeRequestParameter) => {
+  const json = new TextEncoder().encode(JSON.stringify(params.json)).buffer;
+  const data = serializeChunks(
+    params.content ? [json, params.content] : [json],
+  );
+
+  return api.post<PostCreateNodeResponseParameter>("/api/vault/node", data, {
+    headers: { "Content-Type": "application/octet-stream" },
+  });
 };

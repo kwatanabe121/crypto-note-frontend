@@ -1,5 +1,6 @@
 import { Box } from "@mui/material";
 import { Link, Navigate, useParams } from "react-router";
+import { VaultDataProvider } from "@/contexts/vault-context";
 import { VaultExplorer } from "../components/vault-explorer";
 
 export const VaultTopPage = () => {
@@ -12,7 +13,9 @@ export const VaultTopPage = () => {
   return (
     <Box>
       <Link to="/vault">保管庫リスト</Link>
-      <VaultExplorer vaultId={id} />
+      <VaultDataProvider vaultId={id}>
+        <VaultExplorer vaultId={id} />
+      </VaultDataProvider>
     </Box>
   );
 };
