@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { getUserMasterKeyWrap } from "@/api/key-api";
+import { useKeyApi } from "@/hooks/api-hooks";
 import { useLogin } from "@/hooks/auth-hooks";
 import { decodeBase64, encodeBase64 } from "@/utility/base64";
 import { useKey, usePasskeyEncryption } from "./key-context";
@@ -48,7 +48,8 @@ export const useAuth = () => {
 export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
   const { authData } = useAuth();
   const { login } = useLogin();
-  const { passkeyKey, getUserMasterKey, setUserMasterKey } = useKey();
+  const { getUserMasterKeyWrap } = useKeyApi();
+  const { passkeyKey, userMasterKey, setUserMasterKey } = useKey();
   const { decryptByPasskeyKey } = usePasskeyEncryption();
   const loginInProgress = useRef(false);
 
@@ -66,7 +67,7 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     (async () => {
-      if (getUserMasterKey() === null && passkeyKey !== null) {
+      if (userMasterKey === null && passkeyKey !== null) {
         // ユーザマスターキー取得API実行
         const passkeyCredId = encodeBase64(passkeyKey.passkeyCredId);
         const res = await getUserMasterKeyWrap({ passkeyCredId });
@@ -87,9 +88,15 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
         });
       }
     })();
-  }, [passkeyKey, getUserMasterKey, setUserMasterKey, decryptByPasskeyKey]);
+  }, [
+    passkeyKey,
+    userMasterKey,
+    setUserMasterKey,
+    decryptByPasskeyKey,
+    getUserMasterKeyWrap,
+  ]);
 
-  if (needLogin) {
+  if (needLogin || userMasterKey === null) {
     return null;
   }
 

@@ -7,9 +7,8 @@ import {
   useContext,
   useState,
 } from "react";
-import { getVaultKeyWrap } from "@/api/key-api";
-import { getVault, getVaultList } from "@/api/vault-api";
 import type { GetVaultResponse } from "@/api/vault-dto";
+import { useKeyApi, useVaultApi } from "@/hooks/api-hooks";
 import { decodeBase64 } from "@/utility/base64";
 import { decrypt } from "@/utility/encryption";
 import {
@@ -65,15 +64,17 @@ export const useGetVaultData = () => {
   const { setVaultDataMap, setVaultKeyDataMap } = useVault();
   const { decryptByUserMasterKey } = useUserMasterKeyEncryption();
   const { userMasterKey } = useUserMasterKeyRequired();
+  const { getVaultKeyWrap } = useKeyApi();
+  const { getVault, getVaultList } = useVaultApi();
 
   const getAndSetVaultDataList = useCallback(async () => {
-    const res = await getVaultList();
+    const res = await getVaultList({});
     const newMap = new Map();
     res.data.forEach((vaultResponse) => {
       newMap.set(vaultResponse.id, vaultResponse);
     });
     setVaultDataMap(newMap);
-  }, [setVaultDataMap]);
+  }, [setVaultDataMap, getVaultList]);
 
   const getAndSetVaultData = useCallback(
     async (vaultId: string) => {
@@ -84,7 +85,7 @@ export const useGetVaultData = () => {
         return newMap;
       });
     },
-    [setVaultDataMap],
+    [setVaultDataMap, getVault],
   );
 
   const getAndSetVaultKeyData = useCallback(
@@ -126,7 +127,12 @@ export const useGetVaultData = () => {
         return newMap;
       });
     },
-    [decryptByUserMasterKey, setVaultKeyDataMap, userMasterKey],
+    [
+      decryptByUserMasterKey,
+      setVaultKeyDataMap,
+      userMasterKey,
+      getVaultKeyWrap,
+    ],
   );
 
   return { getAndSetVaultDataList, getAndSetVaultKeyData, getAndSetVaultData };

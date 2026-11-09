@@ -11,13 +11,13 @@ import {
 import { useCallback } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
-import { postCreateVault } from "@/api/vault-api";
 import type { PostCreateVaultRequestParameter } from "@/api/vault-dto";
 import { FormItem } from "@/components/form-item";
 import {
   useUserMasterKeyEncryption,
   useUserMasterKeyRequired,
 } from "@/contexts/key-context";
+import { useVaultApi } from "@/hooks/api-hooks";
 import { encodeBase64 } from "@/utility/base64";
 import { encrypt } from "@/utility/encryption";
 
@@ -43,6 +43,7 @@ export const CreateVaultDialog = ({
 }: CreateVaultDialogProps) => {
   const { userMasterKey } = useUserMasterKeyRequired();
   const { encryptByUserMasterKey } = useUserMasterKeyEncryption();
+  const { postCreateVault } = useVaultApi();
 
   const {
     handleSubmit,

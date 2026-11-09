@@ -77,21 +77,23 @@ export const useApiCallOrLogin = () => {
   const { login } = useLogin();
 
   const apiCallOrLogin = useCallback(
-    async <Req, Res>(apiCall: (param: Req) => Promise<Res>, req: Req) => {
-      try {
-        return await apiCall(req);
-      } catch (error) {
-        if (
-          axios.isAxiosError(error) &&
-          error.response?.status === HttpStatusCode.Unauthorized
-        ) {
-          // ログイン後にapiCallを再実行
-          await login();
+    <Req, Res>(apiCall: (param: Req) => Promise<Res>) => {
+      return async (req: Req) => {
+        try {
           return await apiCall(req);
-        }
+        } catch (error) {
+          if (
+            axios.isAxiosError(error) &&
+            error.response?.status === HttpStatusCode.Unauthorized
+          ) {
+            // ログイン後にapiCallを再実行
+            await login();
+            return await apiCall(req);
+          }
 
-        throw error;
-      }
+          throw error;
+        }
+      };
     },
     [login],
   );
