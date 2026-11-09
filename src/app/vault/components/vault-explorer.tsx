@@ -3,8 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import type { LatestNodeRevision } from "@/api/vault-dto";
 import {
-  useGetVaultData,
-  useVault,
   useVaultDataRequired,
   useVaultEncryption,
 } from "@/contexts/vault-context";
@@ -105,6 +103,14 @@ export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
   const onCreateNode = () => {
     setOpen(true);
   };
+
+  if (nodeId && !nodeData) {
+    return null;
+  }
+
+  if (nodeData?.vaultId && nodeData.vaultId !== vaultId) {
+    return <Navigate to={`/vault/${vaultId}`} />;
+  }
 
   return (
     <Box>

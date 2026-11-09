@@ -15,7 +15,9 @@ export const TopPage = () => {
         <Link to="/auth/signup">サインアップ</Link>
       </li>
       <li>
-        <Button onClick={onLogout}>ログアウト</Button>
+        <Button onClick={onLogout} variant="outlined">
+          ログアウト
+        </Button>
       </li>
       <li>
         <Link to="/vault">保管庫トップ</Link>

@@ -1,4 +1,4 @@
-import { Link, Navigate, Outlet, useParams } from "react-router";
+import { Navigate, Outlet, useParams } from "react-router";
 import { VaultDataProvider } from "@/contexts/vault-context";
 
 export const VaultContentLayout = () => {
