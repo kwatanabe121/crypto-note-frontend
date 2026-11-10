@@ -31,6 +31,8 @@ interface VaultContextType {
 
   vaultKeyDataMap: Map<string, VaultKeyData>;
   setVaultKeyDataMap: Dispatch<SetStateAction<Map<string, VaultKeyData>>>;
+
+  clearVault: () => void;
 }
 
 const VaultContext = createContext<VaultContextType | null>(null);
@@ -48,6 +50,10 @@ export const VaultContextProvider = ({ children }: { children: ReactNode }) => {
     setVaultDataMap,
     vaultKeyDataMap,
     setVaultKeyDataMap,
+    clearVault: () => {
+      setVaultDataMap(new Map());
+      setVaultKeyDataMap(new Map());
+    },
   };
 
   return <VaultContext value={value}>{children}</VaultContext>;

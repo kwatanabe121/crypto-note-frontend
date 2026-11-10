@@ -26,7 +26,15 @@ export const useWebAuthnOption = () => {
   );
 
   const deletePrfExtension = useCallback(
-    async (reg: RegistrationResponseJSON | AuthenticationResponseJSON) => {
+    async (
+      reg: RegistrationResponseJSON | AuthenticationResponseJSON,
+    ): Promise<
+      [
+        ArrayBuffer,
+        ArrayBuffer,
+        RegistrationResponseJSON | AuthenticationResponseJSON,
+      ]
+    > => {
       if (reg.clientExtensionResults.prf?.results) {
         // prf結果を抽出
         const prfBase64 = reg.clientExtensionResults.prf.results.first;
@@ -37,26 +45,31 @@ export const useWebAuthnOption = () => {
         const credIdBase64 = reg.rawId;
         const credId = decodeBase64(credIdBase64);
 
-        // prf結果からkekを導出しコンテキストに登録
-        const kdk = await crypto.subtle.importKey("raw", prf, "HKDF", false, [
-          "deriveKey",
-        ]);
-        const salt = new TextEncoder().encode("minobox:salt");
-        const info = new TextEncoder().encode("minobox:key-encryption-key:v1");
-        const passkeyKey = await crypto.subtle.deriveKey(
-          { name: "HKDF", hash: "SHA-256", salt, info },
-          kdk,
-          { name: "AES-GCM", length: 256 },
-          false,
-          ["encrypt", "decrypt"],
-        );
-        setPasskeyKey({ key: passkeyKey, passkeyCredId: credId });
+        return [prf, credId, reg];
       } else {
         setPasskeyKey(null);
         throw Error("パスキー鍵の取得に失敗しました");
       }
+    },
+    [setPasskeyKey],
+  );
 
-      return reg;
+  const deriveAndSetPasskeyKey = useCallback(
+    async (prf: ArrayBuffer, credId: ArrayBuffer) => {
+      // prf結果からkekを導出しコンテキストに登録
+      const kdk = await crypto.subtle.importKey("raw", prf, "HKDF", false, [
+        "deriveKey",
+      ]);
+      const salt = new TextEncoder().encode("minobox:salt");
+      const info = new TextEncoder().encode("minobox:key-encryption-key:v1");
+      const passkeyKey = await crypto.subtle.deriveKey(
+        { name: "HKDF", hash: "SHA-256", salt, info },
+        kdk,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"],
+      );
+      setPasskeyKey({ key: passkeyKey, passkeyCredId: credId });
     },
     [setPasskeyKey],
   );
@@ -64,5 +77,6 @@ export const useWebAuthnOption = () => {
   return {
     addPrfExtension,
     deletePrfExtension,
+    deriveAndSetPasskeyKey,
   };
 };

@@ -19,6 +19,7 @@ interface AuthData {
 interface AuthContextType {
   authData: AuthData | null;
   setAuthData: (authData: AuthData | null) => void;
+  clearAuthData: () => void;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
@@ -29,6 +30,9 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const value: AuthContextType = {
     authData,
     setAuthData,
+    clearAuthData: () => {
+      setAuthData(null);
+    },
   };
 
   return <AuthContext value={value}>{children}</AuthContext>;

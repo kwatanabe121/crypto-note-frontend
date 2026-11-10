@@ -4,6 +4,8 @@ import { useNavigate } from "react-router";
 import { postFinishLogin, postStartLogin } from "@/api/authentication-api";
 import { deleteSession, getSession } from "@/api/session-api";
 import { useAuth } from "@/contexts/auth-context";
+import { useKey } from "@/contexts/key-context";
+import { useVault } from "@/contexts/vault-context";
 import { decodeBase64 } from "@/core/crypto/base64";
 import { useWebAuthnOption } from "./key-hooks";
 
@@ -23,7 +25,8 @@ export const useGetSession = () => {
 
 export const useLogin = () => {
   const { getAndSetSession } = useGetSession();
-  const { addPrfExtension, deletePrfExtension } = useWebAuthnOption();
+  const { addPrfExtension, deletePrfExtension, deriveAndSetPasskeyKey } =
+    useWebAuthnOption();
   const isLoggingIn = useRef(false);
 
   const login = useCallback(async () => {
@@ -52,29 +55,42 @@ export const useLogin = () => {
     }
 
     // prf結果を削除
-    const reg = await deletePrfExtension(cred.toJSON());
+    const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
 
     // 署名検証
     await postFinishLogin({ token: res.data.token, reg });
+
+    // prfからパスキー鍵を導出して登録
+    await deriveAndSetPasskeyKey(prf, credId);
 
     // セッション情報を認証contextに設定
     await getAndSetSession();
 
     isLoggingIn.current = false;
-  }, [getAndSetSession, addPrfExtension, deletePrfExtension]);
+  }, [
+    getAndSetSession,
+    addPrfExtension,
+    deletePrfExtension,
+    deriveAndSetPasskeyKey,
+  ]);
 
   return { login };
 };
 
 export const useLogout = () => {
   const navigate = useNavigate();
-  const { setAuthData } = useAuth();
+  const { clearAuthData } = useAuth();
+  const { clearKey } = useKey();
+  const { clearVault } = useVault();
 
   const logout = useCallback(async () => {
-    setAuthData(null);
+    clearAuthData();
+    clearKey();
+    clearVault();
+
     await deleteSession();
     navigate("/");
-  }, [setAuthData, navigate]);
+  }, [navigate, clearAuthData, clearKey, clearVault]);
 
   return { logout };
 };

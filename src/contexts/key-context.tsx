@@ -26,6 +26,8 @@ interface KeyContextType {
   getUserMasterKey: () => UserMasterKey | null;
   setUserMasterKey: (key: UserMasterKey | null) => void;
   userMasterKey: UserMasterKey | null;
+
+  clearKey: () => void;
 }
 
 const KeyContext = createContext<KeyContextType | null>(null);
@@ -51,6 +53,13 @@ export const KeyContextProvider = ({ children }: { children: ReactNode }) => {
       setUserMasterKeyState(key);
     },
     userMasterKey: userMasterKeyState,
+
+    clearKey: () => {
+      passkey.current = null;
+      setPasskeyState(null);
+      userMasterKey.current = null;
+      setUserMasterKeyState(null);
+    },
   };
 
   return <KeyContext value={value}>{children}</KeyContext>;
