@@ -135,6 +135,7 @@ export const SignupFormPage = () => {
         className="m-2"
       >
         <Input
+          id="email"
           type="email"
           {...register("email")}
           disabled
@@ -148,7 +149,7 @@ export const SignupFormPage = () => {
         errorState={errors.userName}
         className="m-2"
       >
-        <Input {...register("userName")} className="w-full" />
+        <Input id="userName" {...register("userName")} className="w-full" />
       </FormItem>
 
       <FormItem
@@ -157,7 +158,11 @@ export const SignupFormPage = () => {
         errorState={errors.displayName}
         className="m-2"
       >
-        <Input {...register("displayName")} className="w-full" />
+        <Input
+          id="displayName"
+          {...register("displayName")}
+          className="w-full"
+        />
       </FormItem>
 
       <Box className="my-5 mx-auto w-60">

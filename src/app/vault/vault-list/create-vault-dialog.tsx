@@ -101,7 +101,7 @@ export const CreateVaultDialog = ({
         <DialogTitle>新規保管庫作成</DialogTitle>
         <DialogContent>
           <FormItem name="name" label="保管庫名" errorState={errors.name}>
-            <Input {...register("name")} />
+            <Input id="name" {...register("name")} />
           </FormItem>
         </DialogContent>
         <DialogActions>

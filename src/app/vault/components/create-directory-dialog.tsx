@@ -92,7 +92,7 @@ export const CreateDirectoryDialog = ({
         <DialogTitle>新規フォルダ作成</DialogTitle>
         <DialogContent>
           <FormItem name="name" label="フォルダ名" errorState={errors.name}>
-            <Input {...register("name")} />
+            <Input id="name" {...register("name")} />
           </FormItem>
         </DialogContent>
         <DialogActions>
