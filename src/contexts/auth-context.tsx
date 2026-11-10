@@ -3,10 +3,12 @@ import {
   type ReactNode,
   useContext,
   useEffect,
-  useRef,
   useState,
 } from "react";
+import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
+import { useKeyApi } from "@/hooks/api-hooks";
 import { useLogin } from "@/hooks/auth-hooks";
+import { useKey, usePasskeyEncryption } from "./key-context";
 
 interface AuthData {
   userId: string;
@@ -17,6 +19,7 @@ interface AuthData {
 interface AuthContextType {
   authData: AuthData | null;
   setAuthData: (authData: AuthData | null) => void;
+  clearAuthData: () => void;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
@@ -27,6 +30,9 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const value: AuthContextType = {
     authData,
     setAuthData,
+    clearAuthData: () => {
+      setAuthData(null);
+    },
   };
 
   return <AuthContext value={value}>{children}</AuthContext>;
@@ -45,19 +51,51 @@ export const useAuth = () => {
 export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
   const { authData } = useAuth();
   const { login } = useLogin();
-  const loginInProgress = useRef(false);
+  const { getUserMasterKeyWrap } = useKeyApi();
+  const { passkeyKey, userMasterKey, setUserMasterKey } = useKey();
+  const { decryptByPasskeyKey } = usePasskeyEncryption();
+
+  // 認証情報、パスキー導出鍵がない場合はログイン処理が必要
+  const needLogin = authData === null || passkeyKey === null;
 
   useEffect(() => {
-    if (authData === null && !loginInProgress.current) {
-      loginInProgress.current = true;
-      login().finally(() => {
-        loginInProgress.current = false;
-        console.log("logged in");
-      });
+    if (needLogin) {
+      login();
     }
-  }, [login, authData]);
+  }, [login, needLogin]);
 
-  if (authData === null) {
+  useEffect(() => {
+    (async () => {
+      if (userMasterKey === null && passkeyKey !== null) {
+        // ユーザマスターキー取得API実行
+        const passkeyCredId = encodeBase64(passkeyKey.passkeyCredId);
+        const res = await getUserMasterKeyWrap({ passkeyCredId });
+
+        // パスキー鍵で復号しコンテキストに登録
+        const userMasterKeyWrap = decodeBase64(res.data.keyWrap);
+        const userMasterKeyRaw = await decryptByPasskeyKey(userMasterKeyWrap);
+        const userMasterKey = await crypto.subtle.importKey(
+          "raw",
+          userMasterKeyRaw,
+          "AES-GCM",
+          false,
+          ["encrypt", "decrypt"],
+        );
+        setUserMasterKey({
+          key: userMasterKey,
+          userMasterKeyId: res.data.userMasterKeyId,
+        });
+      }
+    })();
+  }, [
+    passkeyKey,
+    userMasterKey,
+    setUserMasterKey,
+    decryptByPasskeyKey,
+    getUserMasterKeyWrap,
+  ]);
+
+  if (needLogin || userMasterKey === null) {
     return null;
   }
 

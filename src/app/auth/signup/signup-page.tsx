@@ -41,7 +41,12 @@ export const SignupPage = () => {
         errorState={errors.email}
         className="m-2"
       >
-        <Input type="email" {...register("email")} className="w-full" />
+        <Input
+          id="email"
+          type="email"
+          {...register("email")}
+          className="w-full"
+        />
       </FormItem>
 
       <Box className="w-60 mt-4 mx-auto">

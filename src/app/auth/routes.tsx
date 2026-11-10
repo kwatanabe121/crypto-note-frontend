@@ -5,10 +5,6 @@ import { SignupPage } from "./signup/signup-page";
 
 export const authRouter: RouteObject[] = [
   {
-    index: true,
-    element: <div>auth top page</div>,
-  },
-  {
     path: "signup",
     children: [
       {
