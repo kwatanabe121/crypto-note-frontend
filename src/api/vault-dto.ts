@@ -41,7 +41,7 @@ export interface LatestNodeRevision {
   createdAt: string;
   updatedAt: string | null;
   serialNumber: number;
-  metadataPayload: string;
+  metadataPayload: string | null;
 }
 
 export type GetVaultChildrenResponseParameter = LatestNodeRevision[];

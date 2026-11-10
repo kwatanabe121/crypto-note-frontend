@@ -21,7 +21,7 @@ interface NodeData {
   createdAt: string;
   updatedAt: string | null;
   serialNumber: number;
-  metadata: NodeMetadata;
+  metadata: NodeMetadata | null;
 }
 
 interface VaultExplorerProps {
@@ -54,13 +54,16 @@ export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
 
     const resNodes = await Promise.all(
       nodeRevisions.map(async (node) => {
-        // メタデータの復号
-        const metadataBuffer = await decryptByVaultKey(
-          decodeBase64(node.metadataPayload),
-        );
-        const metadata = JSON.parse(
-          new TextDecoder().decode(metadataBuffer),
-        ) as NodeMetadata;
+        let metadata: NodeMetadata | null = null;
+        if (node.metadataPayload) {
+          // メタデータの復号
+          const metadataBuffer = await decryptByVaultKey(
+            decodeBase64(node.metadataPayload),
+          );
+          metadata = JSON.parse(
+            new TextDecoder().decode(metadataBuffer),
+          ) as NodeMetadata;
+        }
 
         const nodeData: NodeData = {
           ...node,
@@ -130,7 +133,7 @@ export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
               return (
                 <Box key={node.nodeId}>
                   <Link to={`/vault/${vaultId}/node/${node.nodeId}`}>
-                    {node.metadata.name}
+                    {node.metadata?.name ?? node.nodeId}
                   </Link>
                 </Box>
               );
