@@ -51,17 +51,13 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
   const { getUserMasterKeyWrap } = useKeyApi();
   const { passkeyKey, userMasterKey, setUserMasterKey } = useKey();
   const { decryptByPasskeyKey } = usePasskeyEncryption();
-  const loginInProgress = useRef(false);
 
   // 認証情報、パスキー導出鍵がない場合はログイン処理が必要
   const needLogin = authData === null || passkeyKey === null;
 
   useEffect(() => {
-    if (needLogin && !loginInProgress.current) {
-      loginInProgress.current = true;
-      login().finally(() => {
-        loginInProgress.current = false;
-      });
+    if (needLogin) {
+      login();
     }
   }, [login, needLogin]);
 

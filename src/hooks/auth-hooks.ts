@@ -1,5 +1,5 @@
 import axios, { HttpStatusCode } from "axios";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useNavigate } from "react-router";
 import { postFinishLogin, postStartLogin } from "@/api/authentication-api";
 import { deleteSession, getSession } from "@/api/session-api";
@@ -24,8 +24,15 @@ export const useGetSession = () => {
 export const useLogin = () => {
   const { getAndSetSession } = useGetSession();
   const { addPrfExtension, deletePrfExtension } = useWebAuthnOption();
+  const isLoggingIn = useRef(false);
 
   const login = useCallback(async () => {
+    if (isLoggingIn.current) {
+      return;
+    }
+
+    isLoggingIn.current = true;
+
     // チャレンジ発行
     const res = await postStartLogin();
     const publicKey = addPrfExtension(
@@ -52,6 +59,8 @@ export const useLogin = () => {
 
     // セッション情報を認証contextに設定
     await getAndSetSession();
+
+    isLoggingIn.current = false;
   }, [getAndSetSession, addPrfExtension, deletePrfExtension]);
 
   return { login };
