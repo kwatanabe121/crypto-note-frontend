@@ -108,10 +108,6 @@ export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
     setOpen(true);
   };
 
-  if (nodeId && !nodeData) {
-    return null;
-  }
-
   if (nodeData?.vaultId && nodeData.vaultId !== vaultId) {
     return <Navigate to={`/vault/${vaultId}`} />;
   }
