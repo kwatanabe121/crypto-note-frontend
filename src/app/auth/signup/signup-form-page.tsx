@@ -37,7 +37,8 @@ type SignupFormSchemaType = z.infer<typeof signupFormSchema>;
 export const SignupFormPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { addPrfExtension, deletePrfExtension } = useWebAuthnOption();
+  const { addPrfExtension, deletePrfExtension, deriveAndSetPasskeyKey } =
+    useWebAuthnOption();
   const { encryptByPasskeyKey } = usePasskeyEncryption();
 
   const token = searchParams.get("token");
@@ -89,9 +90,7 @@ export const SignupFormPage = () => {
     if (!(cred instanceof PublicKeyCredential)) return;
 
     // prf結果抽出とPasskeyKey登録
-    const reg = (await deletePrfExtension(
-      cred.toJSON(),
-    )) as RegistrationResponseJSON;
+    const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
 
     // 新規ユーザマスターキー作成
     const userMasterKey = crypto.getRandomValues(new Uint8Array(32)).buffer;
@@ -109,6 +108,9 @@ export const SignupFormPage = () => {
       encryptedPasskeyName: encryptedPasskeyNameBase64,
       keyWrap: keyWrapBase64,
     });
+
+    // パスキー鍵登録
+    await deriveAndSetPasskeyKey(prf, credId);
 
     // 画面遷移
     navigate("/auth/signup/notification", {
