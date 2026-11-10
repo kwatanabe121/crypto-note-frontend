@@ -51,6 +51,9 @@ export const useWebAuthnOption = () => {
           ["encrypt", "decrypt"],
         );
         setPasskeyKey({ key: passkeyKey, passkeyCredId: credId });
+      } else {
+        setPasskeyKey(null);
+        throw Error("パスキー鍵の取得に失敗しました");
       }
 
       return reg;
