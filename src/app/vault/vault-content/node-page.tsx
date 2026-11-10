@@ -1,5 +1,5 @@
 import { Navigate, useParams } from "react-router";
-import { VaultExplorer } from "../components/vault-explorer";
+import { NodeContent } from "../components/node-content";
 
 export const NodePage = () => {
   const { vaultId, nodeId } = useParams();
@@ -13,7 +13,7 @@ export const NodePage = () => {
   }
 
   return (
-    <VaultExplorer
+    <NodeContent
       key={`${vaultId}:${nodeId}`}
       vaultId={vaultId}
       nodeId={nodeId}

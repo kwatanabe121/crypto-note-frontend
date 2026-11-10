@@ -2,50 +2,39 @@ import { Box, Button } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import type { LatestNodeRevision } from "@/api/vault-dto";
-import {
-  useVaultDataRequired,
-  useVaultEncryption,
-} from "@/contexts/vault-context";
-import { decodeBase64 } from "@/core/crypto/base64";
-import type { NodeMetadata } from "@/core/data/metadata";
-import type { NodeKind } from "@/core/data/node";
+import { useVaultDataRequired } from "@/contexts/vault-context";
+import type { NodeData, NodeKind } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
-import { CreateDirectoryDialog } from "./create-directory-dialog";
-
-interface NodeData {
-  nodeId: string;
-  vaultId: string;
-  vaultKeyId: string;
-  parentId: string | null;
-  kind: NodeKind;
-  createdAt: string;
-  updatedAt: string | null;
-  serialNumber: number;
-  metadata: NodeMetadata | null;
-}
+import { useNodeDataConversion } from "@/hooks/node-hooks";
+import { CreateNodeDialog } from "./create-directory-dialog";
 
 interface VaultExplorerProps {
-  key: string;
   vaultId: string;
-  nodeId?: string;
+  nodeData?: NodeData;
 }
 
-export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
+interface CreateNewNodeDialogProps {
+  open: boolean;
+  kind: NodeKind;
+}
+
+export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   const navigate = useNavigate();
   const { vaultKeyData } = useVaultDataRequired(vaultId);
-  const { getVaultChildren, getNodeChildren, getNode } = useVaultApi();
-  const { decryptByVaultKey } = useVaultEncryption(vaultId);
-
-  const [nodeData, setNodeData] = useState<LatestNodeRevision | null>(null);
+  const { getVaultChildren, getNodeChildren } = useVaultApi();
+  const { latestNodeRevisionToNodeData } = useNodeDataConversion(vaultId);
 
   const [nodes, setNodes] = useState<NodeData[] | null>(null);
-  const [open, setOpen] = useState(false);
+  const [dialogProps, setDialogProps] = useState<CreateNewNodeDialogProps>({
+    open: false,
+    kind: "directory",
+  });
 
   const refresh = useCallback(async () => {
     let nodeRevisions: LatestNodeRevision[];
-    if (nodeId) {
+    if (nodeData) {
       // 子ノード一覧を取得
-      const res = await getNodeChildren({ nodeId });
+      const res = await getNodeChildren({ nodeId: nodeData.nodeId });
       nodeRevisions = res.data;
     } else {
       // 保管庫rootを取得
@@ -55,60 +44,45 @@ export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
 
     const resNodes = await Promise.all(
       nodeRevisions.map(async (node) => {
-        let metadata: NodeMetadata | null = null;
-        if (node.metadataPayload) {
-          // メタデータの復号
-          const metadataBuffer = await decryptByVaultKey(
-            decodeBase64(node.metadataPayload),
-          );
-          metadata = JSON.parse(
-            new TextDecoder().decode(metadataBuffer),
-          ) as NodeMetadata;
-        }
-
-        const nodeData: NodeData = {
-          ...node,
-          metadata,
-        };
-        return nodeData;
+        return await latestNodeRevisionToNodeData(node);
       }),
     );
 
     setNodes(resNodes);
-  }, [getVaultChildren, getNodeChildren, vaultId, nodeId, decryptByVaultKey]);
+  }, [
+    getVaultChildren,
+    getNodeChildren,
+    vaultId,
+    nodeData,
+    latestNodeRevisionToNodeData,
+  ]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  useEffect(() => {
-    (async () => {
-      if (nodeId) {
-        const res = await getNode({ nodeId });
-        setNodeData(res.data);
-      }
-    })();
-  }, [nodeId, getNode]);
-
   const onGoUp = () => {
-    if (!nodeId) {
+    if (!nodeData) {
       navigate(`/vault`);
+      return;
     }
 
-    if (!nodeData) {
-      return;
-    } else if (nodeData.parentId) {
+    if (nodeData.parentId) {
       navigate(`/vault/${vaultId}/node/${nodeData.parentId}`);
     } else {
       navigate(`/vault/${vaultId}`);
     }
   };
 
-  const onCreateNode = () => {
-    setOpen(true);
+  const onCreateDirectory = () => {
+    setDialogProps({ open: true, kind: "directory" });
   };
 
-  if (nodeData?.vaultId && nodeData.vaultId !== vaultId) {
+  const onCreateTextFile = () => {
+    setDialogProps({ open: true, kind: "file" });
+  };
+
+  if (nodeData && nodeData?.vaultId !== vaultId) {
     return <Navigate to={`/vault/${vaultId}`} />;
   }
 
@@ -117,11 +91,14 @@ export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
       <Box>{vaultKeyData?.vaultName}</Box>
       <Box>
         <Button onClick={onGoUp} variant="outlined">
-          {nodeId ? "親フォルダ" : "保管庫一覧"}
+          {nodeData ? "親フォルダ" : "保管庫一覧"}
         </Button>
       </Box>
-      <Button variant="contained" onClick={onCreateNode}>
-        新規
+      <Button variant="contained" onClick={onCreateDirectory}>
+        新規フォルダ
+      </Button>
+      <Button variant="contained" onClick={onCreateTextFile}>
+        新規テキストファイル
       </Button>
       <Box>
         {nodes === null
@@ -129,7 +106,10 @@ export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
           : nodes.map((node) => {
               return (
                 <Box key={node.nodeId}>
-                  <Link to={`/vault/${vaultId}/node/${node.nodeId}`}>
+                  <Link
+                    to={`/vault/${vaultId}/node/${node.nodeId}`}
+                    state={{ nodeData: node }}
+                  >
                     {node.metadata?.name ?? node.nodeId}
                   </Link>
                 </Box>
@@ -137,14 +117,15 @@ export const VaultExplorer = ({ vaultId, nodeId }: VaultExplorerProps) => {
             })}
       </Box>
 
-      <CreateDirectoryDialog
-        open={open}
+      <CreateNodeDialog
+        open={dialogProps.open}
         onClose={() => {
-          setOpen(false);
+          setDialogProps({ open: false, kind: "directory" });
         }}
         refresh={refresh}
         vaultId={vaultId}
-        nodeId={nodeId}
+        kind={dialogProps.kind}
+        nodeId={nodeData?.nodeId}
       />
     </Box>
   );

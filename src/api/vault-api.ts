@@ -3,6 +3,7 @@ import { api } from "./api";
 import type {
   GetNodeChildrenRequestParameter,
   GetNodeChildrenResponseParameter,
+  GetNodeContentPayloadRequestParameter,
   GetNodeRequestParameter,
   GetNodeResponseParameter,
   GetVaultChildrenRequestParameter,
@@ -10,6 +11,8 @@ import type {
   GetVaultListResponseParameter,
   GetVaultRequestParameter,
   GetVaultResponse,
+  PostAddNewRevisionRequestParameter,
+  PostAddNewRevisionResponseParameter,
   PostCreateNodeRequestParameter,
   PostCreateNodeResponseParameter,
   PostCreateVaultRequestParameter,
@@ -53,4 +56,32 @@ export const postCreateNode = (params: PostCreateNodeRequestParameter) => {
 
 export const getNode = (params: GetNodeRequestParameter) => {
   return api.get<GetNodeResponseParameter>(`/api/vault/node/${params.nodeId}`);
+};
+
+export const getNodeContentPayload = (
+  params: GetNodeContentPayloadRequestParameter,
+) => {
+  return api.get<ArrayBuffer>(
+    `/api/vault/node/${params.nodeId}/${params.serialNumber}/payload/${params.vaultKeyId}`,
+    {
+      responseType: "arraybuffer",
+    },
+  );
+};
+
+export const postAddNewRevision = (
+  params: PostAddNewRevisionRequestParameter,
+) => {
+  const json = new TextEncoder().encode(JSON.stringify(params.json)).buffer;
+  const data = serializeChunks(
+    params.content ? [json, params.content] : [json],
+  );
+
+  return api.post<PostAddNewRevisionResponseParameter>(
+    "/api/vault/node/revisions",
+    data,
+    {
+      headers: { "Content-Type": "application/octet-stream" },
+    },
+  );
 };
