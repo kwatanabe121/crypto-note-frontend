@@ -25,6 +25,7 @@ interface NodeData {
 }
 
 interface VaultExplorerProps {
+  key: string;
   vaultId: string;
   nodeId?: string;
 }

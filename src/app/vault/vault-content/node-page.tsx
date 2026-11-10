@@ -12,5 +12,11 @@ export const NodePage = () => {
     return <Navigate to={`/vault/${vaultId}`} />;
   }
 
-  return <VaultExplorer vaultId={vaultId} nodeId={nodeId} />;
+  return (
+    <VaultExplorer
+      key={`${vaultId}:${nodeId}`}
+      vaultId={vaultId}
+      nodeId={nodeId}
+    />
+  );
 };

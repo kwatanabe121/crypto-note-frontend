@@ -11,7 +11,7 @@ export const VaultTopPage = () => {
 
   return (
     <Box>
-      <VaultExplorer vaultId={vaultId} />
+      <VaultExplorer key={vaultId} vaultId={vaultId} />
     </Box>
   );
 };
