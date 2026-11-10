@@ -92,6 +92,9 @@ export const SignupFormPage = () => {
     // prf結果抽出とPasskeyKey登録
     const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
 
+    // パスキー鍵登録
+    await deriveAndSetPasskeyKey(prf, credId);
+
     // 新規ユーザマスターキー作成
     const userMasterKey = crypto.getRandomValues(new Uint8Array(32)).buffer;
     const keyWrap = await encryptByPasskeyKey(userMasterKey);
@@ -99,7 +102,9 @@ export const SignupFormPage = () => {
 
     // パスキー名
     const passkeyName = new TextEncoder().encode("passkey name").buffer;
-    const encryptedPasskeyNameBase64 = encodeBase64(passkeyName);
+    const encryptedPasskeyNameBase64 = encodeBase64(
+      await encryptByPasskeyKey(passkeyName),
+    );
 
     // サインアップ完了処理
     await postSignupComplete({
@@ -108,9 +113,6 @@ export const SignupFormPage = () => {
       encryptedPasskeyName: encryptedPasskeyNameBase64,
       keyWrap: keyWrapBase64,
     });
-
-    // パスキー鍵登録
-    await deriveAndSetPasskeyKey(prf, credId);
 
     // 画面遷移
     navigate("/auth/signup/notification", {
