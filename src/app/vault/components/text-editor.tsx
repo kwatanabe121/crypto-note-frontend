@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import ReactMarkdown from "react-markdown";
@@ -11,7 +12,7 @@ import remarkGfm from "remark-gfm";
 
 interface TextEditorProps {
   payload: ArrayBuffer;
-  onSave: (data: ArrayBuffer) => void;
+  onSave: (data: ArrayBuffer) => Promise<void>;
 }
 
 export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
@@ -19,15 +20,21 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
     return new TextDecoder().decode(payload);
   }, [payload]);
   const [textData, setTextData] = useState<string>(initialText);
+  const isSaving = useRef(false);
 
   const onChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setTextData(e.currentTarget.value);
   };
 
   const save = useCallback(() => {
-    if (initialText !== textData) {
-      onSave(new TextEncoder().encode(textData).buffer);
+    if (initialText === textData || isSaving.current) {
+      return;
     }
+
+    isSaving.current = true;
+    onSave(new TextEncoder().encode(textData).buffer).finally(() => {
+      isSaving.current = false;
+    });
   }, [onSave, textData, initialText]);
 
   // ctrl + sで保存
