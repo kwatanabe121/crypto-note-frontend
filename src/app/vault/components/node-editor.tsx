@@ -8,9 +8,10 @@ import { TextEditor } from "./text-editor";
 
 interface NodeEditorProps {
   nodeData: NodeData;
+  refreshNodeData: () => Promise<void>;
 }
 
-export const NodeEditor = ({ nodeData }: NodeEditorProps) => {
+export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
   const { getNodeContentPayload, postAddNewRevision } = useVaultApi();
   const {
     decryptChunkedDataByVaultKey,
@@ -38,7 +39,7 @@ export const NodeEditor = ({ nodeData }: NodeEditorProps) => {
       json: { nodeId: nodeData.nodeId, vaultKeyId: vaultKeyData.vaultKeyId },
       content,
     });
-    await refresh();
+    await refreshNodeData();
   };
 
   if (payload === null) {
@@ -56,6 +57,7 @@ export const NodeEditor = ({ nodeData }: NodeEditorProps) => {
       >
         フォルダへ移動
       </Link>
+      <Box>{nodeData.metadata?.name ?? nodeData.nodeId}</Box>
       <TextEditor payload={payload} onSave={onSave} />
     </Box>
   );
