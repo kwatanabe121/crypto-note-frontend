@@ -2,6 +2,7 @@ import { Box, Button } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import type { LatestNodeRevision } from "@/api/vault-dto";
+import { useLoading } from "@/contexts/loading-context";
 import { useVaultDataRequired } from "@/contexts/vault-context";
 import type { NodeData, NodeKind } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
@@ -23,6 +24,7 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   const { vaultKeyData } = useVaultDataRequired(vaultId);
   const { getVaultChildren, getNodeChildren } = useVaultApi();
   const { latestNodeRevisionToNodeData } = useNodeDataConversion(vaultId);
+  const { withLoading } = useLoading();
 
   const [nodes, setNodes] = useState<NodeData[] | null>(null);
   const [dialogProps, setDialogProps] = useState<CreateNewNodeDialogProps>({
@@ -31,30 +33,33 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   });
 
   const refresh = useCallback(async () => {
-    let nodeRevisions: LatestNodeRevision[];
-    if (nodeData) {
-      // 子ノード一覧を取得
-      const res = await getNodeChildren({ nodeId: nodeData.nodeId });
-      nodeRevisions = res.data;
-    } else {
-      // 保管庫rootを取得
-      const res = await getVaultChildren({ vaultId });
-      nodeRevisions = res.data;
-    }
+    await withLoading(async () => {
+      let nodeRevisions: LatestNodeRevision[];
+      if (nodeData) {
+        // 子ノード一覧を取得
+        const res = await getNodeChildren({ nodeId: nodeData.nodeId });
+        nodeRevisions = res.data;
+      } else {
+        // 保管庫rootを取得
+        const res = await getVaultChildren({ vaultId });
+        nodeRevisions = res.data;
+      }
 
-    const resNodes = await Promise.all(
-      nodeRevisions.map(async (node) => {
-        return await latestNodeRevisionToNodeData(node);
-      }),
-    );
+      const resNodes = await Promise.all(
+        nodeRevisions.map(async (node) => {
+          return await latestNodeRevisionToNodeData(node);
+        }),
+      );
 
-    setNodes(resNodes);
+      setNodes(resNodes);
+    });
   }, [
     getVaultChildren,
     getNodeChildren,
     vaultId,
     nodeData,
     latestNodeRevisionToNodeData,
+    withLoading,
   ]);
 
   useEffect(() => {

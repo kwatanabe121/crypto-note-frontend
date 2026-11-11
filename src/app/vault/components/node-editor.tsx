@@ -1,6 +1,7 @@
 import { Box } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { useLoading } from "@/contexts/loading-context";
 import { useVaultEncryption } from "@/contexts/vault-context";
 import type { NodeData } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
@@ -18,28 +19,38 @@ export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
     chunkAndEncryptByVaultKey,
     vaultKeyData,
   } = useVaultEncryption(nodeData.vaultId);
+  const { withLoading } = useLoading();
   const [payload, setPayload] = useState<ArrayBuffer | null>(null);
 
   const refresh = useCallback(async () => {
-    const res = await getNodeContentPayload({
-      nodeId: nodeData.nodeId,
-      serialNumber: nodeData.serialNumber,
-      vaultKeyId: nodeData.vaultKeyId,
+    await withLoading(async () => {
+      const res = await getNodeContentPayload({
+        nodeId: nodeData.nodeId,
+        serialNumber: nodeData.serialNumber,
+        vaultKeyId: nodeData.vaultKeyId,
+      });
+      setPayload(await decryptChunkedDataByVaultKey(res.data));
     });
-    setPayload(await decryptChunkedDataByVaultKey(res.data));
-  }, [decryptChunkedDataByVaultKey, getNodeContentPayload, nodeData]);
+  }, [
+    decryptChunkedDataByVaultKey,
+    getNodeContentPayload,
+    nodeData,
+    withLoading,
+  ]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
   const onSave = async (data: ArrayBuffer) => {
-    const content = await chunkAndEncryptByVaultKey(data);
-    await postAddNewRevision({
-      json: { nodeId: nodeData.nodeId, vaultKeyId: vaultKeyData.vaultKeyId },
-      content,
+    await withLoading(async () => {
+      const content = await chunkAndEncryptByVaultKey(data);
+      await postAddNewRevision({
+        json: { nodeId: nodeData.nodeId, vaultKeyId: vaultKeyData.vaultKeyId },
+        content,
+      });
+      await refreshNodeData();
     });
-    await refreshNodeData();
   };
 
   if (payload === null) {

@@ -13,6 +13,7 @@ import { useForm } from "react-hook-form";
 import z from "zod";
 import type { PostCreateNodeRequestParameter } from "@/api/vault-dto";
 import { FormItem } from "@/components/form-item";
+import { useLoading } from "@/contexts/loading-context";
 import { useVaultEncryption } from "@/contexts/vault-context";
 import { encodeBase64 } from "@/core/crypto/base64";
 import type { NodeMetadata } from "@/core/data/metadata";
@@ -57,8 +58,8 @@ export const CreateNodeDialog = ({
 
   const { encryptByVaultKey, chunkAndEncryptByVaultKey, vaultKeyData } =
     useVaultEncryption(vaultId);
-
   const { postCreateNode } = useVaultApi();
+  const { withLoading } = useLoading();
 
   const handleClose = useCallback(() => {
     setValue("name", "");
@@ -66,32 +67,34 @@ export const CreateNodeDialog = ({
   }, [onClose, setValue]);
 
   const onClickCreate = async (data: CreateNodeSchemaType) => {
-    // メタデータ作成
-    const metadata: NodeMetadata = { name: data.name };
-    const encMetadata = await encryptByVaultKey(
-      new TextEncoder().encode(JSON.stringify(metadata)).buffer,
-    );
-    const metadataBase64 = encodeBase64(encMetadata);
+    await withLoading(async () => {
+      // メタデータ作成
+      const metadata: NodeMetadata = { name: data.name };
+      const encMetadata = await encryptByVaultKey(
+        new TextEncoder().encode(JSON.stringify(metadata)).buffer,
+      );
+      const metadataBase64 = encodeBase64(encMetadata);
 
-    // 保管庫作成API実行
-    const request: PostCreateNodeRequestParameter = {
-      json: {
-        vaultId,
-        kind,
-        vaultKeyId: vaultKeyData.vaultKeyId,
-        parentId: nodeId ?? null,
-        metadataBase64,
-      },
-      content:
-        kind === "file"
-          ? await chunkAndEncryptByVaultKey(new ArrayBuffer(0))
-          : undefined,
-    };
-    await postCreateNode(request);
+      // ノード作成API実行
+      const request: PostCreateNodeRequestParameter = {
+        json: {
+          vaultId,
+          kind,
+          vaultKeyId: vaultKeyData.vaultKeyId,
+          parentId: nodeId ?? null,
+          metadataBase64,
+        },
+        content:
+          kind === "file"
+            ? await chunkAndEncryptByVaultKey(new ArrayBuffer(0))
+            : undefined,
+      };
+      await postCreateNode(request);
 
-    // 画面更新とダイアログ閉
-    refresh();
-    handleClose();
+      // 画面更新とダイアログ閉
+      refresh();
+      handleClose();
+    });
   };
 
   return (
