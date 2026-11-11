@@ -1,1 +1,29 @@
 @import "tailwindcss";
+@import "github-markdown-css/github-markdown-light.css";
+
+.markdown-body {
+  line-height: 1.4;
+}
+
+.markdown-body p,
+.markdown-body ul,
+.markdown-body ol,
+.markdown-body blockquote,
+.markdown-body pre {
+  margin-bottom: 8px;
+}
+
+.markdon-body li + li {
+  margin-top: 0;
+}
+
+.markdown-body li > p {
+  margin-top: 0;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3 {
+  margin-top: 16px;
+  margin-bottom: 8px;
+}

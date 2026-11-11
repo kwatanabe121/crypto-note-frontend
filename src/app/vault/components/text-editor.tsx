@@ -1,5 +1,6 @@
 import { Box, Button, TextField } from "@mui/material";
 import { type ChangeEvent, useState } from "react";
+import ReactMarkdown from "react-markdown";
 
 interface TextEditorProps {
   payload: ArrayBuffer;
@@ -25,7 +26,19 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
           保存
         </Button>
       </Box>
-      <TextField multiline value={textData} onChange={onChange} />
+      <Box className="flex">
+        <Box className="flex-1/2">
+          <TextField
+            multiline
+            value={textData}
+            onChange={onChange}
+            className="w-full"
+          />
+        </Box>
+        <Box className="flex-1/2 markdown-body">
+          <ReactMarkdown>{textData}</ReactMarkdown>
+        </Box>
+      </Box>
     </Box>
   );
 };
