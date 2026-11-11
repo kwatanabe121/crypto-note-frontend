@@ -1,4 +1,4 @@
-import { Box, Button, TextField } from "@mui/material";
+import { Box, Button, Switch, TextField } from "@mui/material";
 import {
   type ChangeEvent,
   useCallback,
@@ -21,6 +21,7 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
   }, [payload]);
   const [textData, setTextData] = useState<string>(initialText);
   const isSaving = useRef(false);
+  const [showMarkdownPreview, setShowMarkdownPreview] = useState(false);
 
   const onChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setTextData(e.currentTarget.value);
@@ -57,6 +58,10 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
     save();
   };
 
+  const onSwitchPreview = (event: ChangeEvent<HTMLInputElement>) => {
+    setShowMarkdownPreview(event.target.checked);
+  };
+
   return (
     <Box>
       <Box>
@@ -67,19 +72,25 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
         >
           保存
         </Button>
+        <Switch checked={showMarkdownPreview} onChange={onSwitchPreview} />
       </Box>
       <Box className="flex">
-        <Box className="flex-1/2">
+        <Box className="flex-1">
           <TextField
+            label="本文"
             multiline
             value={textData}
             onChange={onChange}
             className="w-full"
           />
         </Box>
-        <Box className="flex-1/2 markdown-body">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{textData}</ReactMarkdown>
-        </Box>
+        {showMarkdownPreview ? (
+          <Box className="flex-1 markdown-body">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {textData}
+            </ReactMarkdown>
+          </Box>
+        ) : null}
       </Box>
     </Box>
   );
