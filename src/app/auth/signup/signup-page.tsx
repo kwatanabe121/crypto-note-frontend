@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import z from "zod";
 import { postSignupRequest } from "@/api/authentication-api";
 import { FormItem } from "@/components/form-item";
+import { useLoading } from "@/contexts/loading-context";
 import type { SignupNotificationPageState } from "./signup-notification-page";
 
 const signupFormSchema = z.object({
@@ -15,6 +16,7 @@ type SignupFormSchemaType = z.infer<typeof signupFormSchema>;
 
 export const SignupPage = () => {
   const navigate = useNavigate();
+  const { withLoading } = useLoading();
 
   const {
     handleSubmit,
@@ -26,7 +28,8 @@ export const SignupPage = () => {
   });
 
   const onSubmit = (data: SignupFormSchemaType) => {
-    postSignupRequest({ email: data.email }).then((_) => {
+    withLoading(async () => {
+      await postSignupRequest({ email: data.email });
       navigate("/auth/signup/notification", {
         state: { kind: "emailSent" } satisfies SignupNotificationPageState,
       });
