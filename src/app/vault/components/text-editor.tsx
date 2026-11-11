@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 interface TextEditorProps {
   payload: ArrayBuffer;
@@ -52,7 +53,11 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
   return (
     <Box>
       <Box>
-        <Button onClick={onClickSave} variant="contained">
+        <Button
+          onClick={onClickSave}
+          variant="contained"
+          disabled={initialText === textData}
+        >
           保存
         </Button>
       </Box>
@@ -66,7 +71,7 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
           />
         </Box>
         <Box className="flex-1/2 markdown-body">
-          <ReactMarkdown>{textData}</ReactMarkdown>
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{textData}</ReactMarkdown>
         </Box>
       </Box>
     </Box>

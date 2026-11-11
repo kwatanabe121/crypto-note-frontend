@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Navigate, useLocation } from "react-router";
+import { Navigate } from "react-router";
 import type { NodeData } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
 import { useNodeDataConversion } from "@/hooks/node-hooks";
@@ -16,10 +16,7 @@ export const NodeContent = ({ vaultId, nodeId }: NodeContentProps) => {
   const [nodeDataState, setNodeDataState] = useState<NodeData | null>(null);
   const { getNode } = useVaultApi();
 
-  const location = useLocation();
-  const nodeDataFromLocation = location.state?.nodeData as NodeData | undefined;
-
-  const nodeData = nodeDataState ?? nodeDataFromLocation ?? null;
+  const nodeData = nodeDataState;
 
   const { latestNodeRevisionToNodeData } = useNodeDataConversion(vaultId);
 
