@@ -21,7 +21,7 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
   }, [payload]);
   const [textData, setTextData] = useState<string>(initialText);
   const isSaving = useRef(false);
-  const [showMarkdownPreview, setShowMarkdownPreview] = useState(false);
+  const [showMarkdownPreview, setShowMarkdownPreview] = useState(true);
 
   const onChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setTextData(e.currentTarget.value);
@@ -63,7 +63,40 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
   };
 
   return (
-    <Box>
+    <Box className="flex-1 min-h-0 flex flex-col gap-4">
+      <Box>
+        <Switch checked={showMarkdownPreview} onChange={onSwitchPreview} />
+      </Box>
+      <Box className="flex-1 min-h-0 flex gap-4">
+        <Box className="flex flex-1 min-h-0">
+          <TextField
+            label="本文"
+            multiline
+            value={textData}
+            onChange={onChange}
+            className="w-full h-full"
+            sx={{
+              "& .MuiInputBase-root": {
+                height: "100%",
+                minHeight: 0,
+                alignItems: "flex-start",
+              },
+              "& textarea.MuiInputBase-input:not([aria-hidden='true'])": {
+                height: "100% !important",
+                overflowY: "auto !important",
+                boxSizing: "border-box",
+              },
+            }}
+          />
+        </Box>
+        {showMarkdownPreview ? (
+          <Box className="flex-1 min-h-0 overflow-auto markdown-body">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+              {textData}
+            </ReactMarkdown>
+          </Box>
+        ) : null}
+      </Box>
       <Box>
         <Button
           onClick={onClickSave}
@@ -72,25 +105,6 @@ export const TextEditor = ({ payload, onSave }: TextEditorProps) => {
         >
           保存
         </Button>
-        <Switch checked={showMarkdownPreview} onChange={onSwitchPreview} />
-      </Box>
-      <Box className="flex">
-        <Box className="flex-1">
-          <TextField
-            label="本文"
-            multiline
-            value={textData}
-            onChange={onChange}
-            className="w-full"
-          />
-        </Box>
-        {showMarkdownPreview ? (
-          <Box className="flex-1 markdown-body">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {textData}
-            </ReactMarkdown>
-          </Box>
-        ) : null}
       </Box>
     </Box>
   );
