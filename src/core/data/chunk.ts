@@ -47,3 +47,35 @@ export const serializeChunks = (chunks: ArrayBuffer[]) => {
 
   return data.buffer;
 };
+
+export const deserializeChunks = (data: ArrayBuffer) => {
+  // チャンク数
+  const chunkNumView = new DataView(data, 1, 8);
+  const chunkNum = chunkNumView.getBigUint64(0, false);
+
+  // デシリアライズ
+  const array: ArrayBuffer[] = [];
+  let idx = 9;
+  for (let i = 0; i < chunkNum; i++) {
+    const chunkSize = Number(new DataView(data, idx, 8).getBigUint64(0, false));
+    array.push(data.slice(idx + 8, idx + 8 + chunkSize));
+    idx += chunkSize + 8;
+  }
+
+  return array;
+};
+
+export const concatChunks = (array: ArrayBuffer[]) => {
+  const totalSize = array.reduce((prev, current) => {
+    return prev + current.byteLength;
+  }, 0);
+
+  const data = new Uint8Array(totalSize);
+  let idx = 0;
+  array.forEach((buf) => {
+    data.set(new Uint8Array(buf), idx);
+    idx += buf.byteLength;
+  });
+
+  return data.buffer;
+};

@@ -11,6 +11,12 @@ import {
 import type { GetVaultResponse } from "@/api/vault-dto";
 import { decodeBase64 } from "@/core/crypto/base64";
 import { decrypt, encrypt } from "@/core/crypto/encryption";
+import {
+  concatChunks,
+  deserializeChunks,
+  serializeChunks,
+  toChunks,
+} from "@/core/data/chunk";
 import { useKeyApi, useVaultApi } from "@/hooks/api-hooks";
 import {
   useUserMasterKeyEncryption,
@@ -216,5 +222,37 @@ export const useVaultEncryption = (vaultId: string) => {
     [vaultKeyData],
   );
 
-  return { encryptByVaultKey, decryptByVaultKey, vaultKeyData };
+  const chunkAndEncryptByVaultKey = useCallback(
+    async (data: ArrayBuffer) => {
+      const chunks = toChunks(data);
+      const encChunks = await Promise.all(
+        chunks.map(async (chunk) => {
+          return await encryptByVaultKey(chunk);
+        }),
+      );
+      return serializeChunks(encChunks);
+    },
+    [encryptByVaultKey],
+  );
+
+  const decryptChunkedDataByVaultKey = useCallback(
+    async (data: ArrayBuffer) => {
+      const encChunks = deserializeChunks(data);
+      const array = await Promise.all(
+        encChunks.map(async (encChunk) => {
+          return await decryptByVaultKey(encChunk);
+        }),
+      );
+      return concatChunks(array);
+    },
+    [decryptByVaultKey],
+  );
+
+  return {
+    encryptByVaultKey,
+    decryptByVaultKey,
+    chunkAndEncryptByVaultKey,
+    decryptChunkedDataByVaultKey,
+    vaultKeyData,
+  };
 };

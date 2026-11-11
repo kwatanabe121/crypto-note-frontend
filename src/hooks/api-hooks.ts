@@ -4,9 +4,11 @@ import { getSession } from "@/api/session-api";
 import {
   getNode,
   getNodeChildren,
+  getNodeContentPayload,
   getVault,
   getVaultChildren,
   getVaultList,
+  postAddNewRevision,
   postCreateNode,
   postCreateVault,
 } from "@/api/vault-api";
@@ -66,6 +68,14 @@ export const useVaultApi = () => {
 
     getNode: useMemo(() => {
       return apiCallOrLogin(getNode);
+    }, [apiCallOrLogin]),
+
+    getNodeContentPayload: useMemo(() => {
+      return apiCallOrLogin(getNodeContentPayload);
+    }, [apiCallOrLogin]),
+
+    postAddNewRevision: useMemo(() => {
+      return apiCallOrLogin(postAddNewRevision);
     }, [apiCallOrLogin]),
   };
 };

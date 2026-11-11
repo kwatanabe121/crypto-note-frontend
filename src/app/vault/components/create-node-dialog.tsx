@@ -16,43 +16,47 @@ import { FormItem } from "@/components/form-item";
 import { useVaultEncryption } from "@/contexts/vault-context";
 import { encodeBase64 } from "@/core/crypto/base64";
 import type { NodeMetadata } from "@/core/data/metadata";
+import type { NodeKind } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
 
-const createDirectorySchema = z.object({
+const createNodeSchema = z.object({
   name: z
     .string()
     .min(1, "保管庫名を記入してください")
     .max(256, "256文字以内で入力してください"),
 });
 
-type CreateDirectorySchemaType = z.infer<typeof createDirectorySchema>;
+type CreateNodeSchemaType = z.infer<typeof createNodeSchema>;
 
-interface CreateDirectoryDialogProps {
+interface CreateNodeDialogProps {
   open: boolean;
   onClose: () => void;
   refresh: () => void;
   vaultId: string;
+  kind: NodeKind;
   nodeId?: string;
 }
 
-export const CreateDirectoryDialog = ({
+export const CreateNodeDialog = ({
   open,
   onClose,
   refresh,
   vaultId,
+  kind,
   nodeId,
-}: CreateDirectoryDialogProps) => {
+}: CreateNodeDialogProps) => {
   const {
     handleSubmit,
     register,
     setValue,
     formState: { errors },
-  } = useForm<CreateDirectorySchemaType>({
+  } = useForm<CreateNodeSchemaType>({
     defaultValues: { name: "" },
-    resolver: zodResolver(createDirectorySchema),
+    resolver: zodResolver(createNodeSchema),
   });
 
-  const { encryptByVaultKey, vaultKeyData } = useVaultEncryption(vaultId);
+  const { encryptByVaultKey, chunkAndEncryptByVaultKey, vaultKeyData } =
+    useVaultEncryption(vaultId);
 
   const { postCreateNode } = useVaultApi();
 
@@ -61,7 +65,7 @@ export const CreateDirectoryDialog = ({
     onClose();
   }, [onClose, setValue]);
 
-  const onClickCreate = async (data: CreateDirectorySchemaType) => {
+  const onClickCreate = async (data: CreateNodeSchemaType) => {
     // メタデータ作成
     const metadata: NodeMetadata = { name: data.name };
     const encMetadata = await encryptByVaultKey(
@@ -73,11 +77,15 @@ export const CreateDirectoryDialog = ({
     const request: PostCreateNodeRequestParameter = {
       json: {
         vaultId,
-        kind: "directory",
+        kind,
         vaultKeyId: vaultKeyData.vaultKeyId,
         parentId: nodeId ?? null,
         metadataBase64,
       },
+      content:
+        kind === "file"
+          ? await chunkAndEncryptByVaultKey(new ArrayBuffer(0))
+          : undefined,
     };
     await postCreateNode(request);
 
@@ -89,9 +97,13 @@ export const CreateDirectoryDialog = ({
   return (
     <Dialog open={open} onClose={handleClose}>
       <Box component={"form"} onSubmit={handleSubmit(onClickCreate)}>
-        <DialogTitle>新規フォルダ作成</DialogTitle>
+        <DialogTitle>
+          {kind === "directory"
+            ? "新規フォルダ作成"
+            : "新規テキストファイル作成"}
+        </DialogTitle>
         <DialogContent>
-          <FormItem name="name" label="フォルダ名" errorState={errors.name}>
+          <FormItem name="name" label="名前" errorState={errors.name}>
             <Input id="name" {...register("name")} />
           </FormItem>
         </DialogContent>

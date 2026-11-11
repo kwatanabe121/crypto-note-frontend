@@ -79,3 +79,22 @@ export interface GetNodeRequestParameter {
 }
 
 export type GetNodeResponseParameter = LatestNodeRevision;
+
+export interface GetNodeContentPayloadRequestParameter {
+  nodeId: string;
+  serialNumber: number;
+  vaultKeyId: string;
+}
+
+export interface PostAddNewRevisionRequestJsonParameter {
+  nodeId: string;
+  vaultKeyId: string;
+  metadataBase64?: string;
+}
+
+export interface PostAddNewRevisionRequestParameter {
+  json: PostAddNewRevisionRequestJsonParameter;
+  content?: ArrayBuffer;
+}
+
+export type PostAddNewRevisionResponseParameter = LatestNodeRevision;
