@@ -6,7 +6,7 @@ import { useVaultDataRequired } from "@/contexts/vault-context";
 import type { NodeData, NodeKind } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
 import { useNodeDataConversion } from "@/hooks/node-hooks";
-import { CreateNodeDialog } from "./create-directory-dialog";
+import { CreateNodeDialog } from "./create-node-dialog";
 
 interface VaultExplorerProps {
   vaultId: string;

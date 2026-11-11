@@ -84,7 +84,7 @@ export const CreateNodeDialog = ({
       },
       content:
         kind === "file"
-          ? await chunkAndEncryptByVaultKey(new ArrayBuffer())
+          ? await chunkAndEncryptByVaultKey(new ArrayBuffer(0))
           : undefined,
     };
     await postCreateNode(request);
