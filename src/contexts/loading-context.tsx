@@ -9,7 +9,10 @@ import {
 
 const Loading = ({ isLoading }: { isLoading: boolean }) => {
   return (
-    <Backdrop open={isLoading}>
+    <Backdrop
+      open={isLoading}
+      sx={(theme) => ({ zIndex: theme.zIndex.modal + 1 })}
+    >
       <CircularProgress />
     </Backdrop>
   );
