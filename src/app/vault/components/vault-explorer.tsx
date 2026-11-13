@@ -1,4 +1,5 @@
 import { Box, Button } from "@mui/material";
+import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import type { LatestNodeRevision } from "@/api/vault-dto";
@@ -25,6 +26,7 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   const { getVaultChildren, getNodeChildren } = useVaultApi();
   const { latestNodeRevisionToNodeData } = useNodeDataConversion(vaultId);
   const { withLoading } = useLoading();
+  const { enqueueSnackbar } = useSnackbar();
 
   const [nodes, setNodes] = useState<NodeData[] | null>(null);
   const [dialogProps, setDialogProps] = useState<CreateNewNodeDialogProps>({
@@ -34,24 +36,32 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
 
   const refresh = useCallback(async () => {
     await withLoading(async () => {
-      let nodeRevisions: LatestNodeRevision[];
-      if (nodeData) {
-        // 子ノード一覧を取得
-        const res = await getNodeChildren({ nodeId: nodeData.nodeId });
-        nodeRevisions = res.data;
-      } else {
-        // 保管庫rootを取得
-        const res = await getVaultChildren({ vaultId });
-        nodeRevisions = res.data;
+      try {
+        let nodeRevisions: LatestNodeRevision[];
+        if (nodeData) {
+          // 子ノード一覧を取得
+          const res = await getNodeChildren({ nodeId: nodeData.nodeId });
+          nodeRevisions = res.data;
+        } else {
+          // 保管庫rootを取得
+          const res = await getVaultChildren({ vaultId });
+          nodeRevisions = res.data;
+        }
+
+        const resNodes = await Promise.all(
+          nodeRevisions.map(async (node) => {
+            return await latestNodeRevisionToNodeData(node);
+          }),
+        );
+
+        setNodes(resNodes);
+      } catch {
+        enqueueSnackbar({
+          message: "フォルダの内容の取得に失敗しました",
+          variant: "error",
+        });
+        navigate(`/vault/${vaultId}`);
       }
-
-      const resNodes = await Promise.all(
-        nodeRevisions.map(async (node) => {
-          return await latestNodeRevisionToNodeData(node);
-        }),
-      );
-
-      setNodes(resNodes);
     });
   }, [
     getVaultChildren,
@@ -60,6 +70,8 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
     nodeData,
     latestNodeRevisionToNodeData,
     withLoading,
+    navigate,
+    enqueueSnackbar,
   ]);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useLoading } from "@/contexts/loading-context";
 import { useVaultEncryption } from "@/contexts/vault-context";
 import type { NodeData } from "@/core/data/node";
@@ -14,6 +14,7 @@ interface NodeEditorProps {
 }
 
 export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
+  const navigate = useNavigate();
   const { getNodeContentPayload, postAddNewRevision } = useVaultApi();
   const {
     decryptChunkedDataByVaultKey,
@@ -26,18 +27,32 @@ export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
 
   const refresh = useCallback(async () => {
     await withLoading(async () => {
-      const res = await getNodeContentPayload({
-        nodeId: nodeData.nodeId,
-        serialNumber: nodeData.serialNumber,
-        vaultKeyId: nodeData.vaultKeyId,
-      });
-      setPayload(await decryptChunkedDataByVaultKey(res.data));
+      try {
+        const res = await getNodeContentPayload({
+          nodeId: nodeData.nodeId,
+          serialNumber: nodeData.serialNumber,
+          vaultKeyId: nodeData.vaultKeyId,
+        });
+        setPayload(await decryptChunkedDataByVaultKey(res.data));
+      } catch {
+        enqueueSnackbar({
+          message: "データの取得に失敗しました",
+          variant: "error",
+        });
+        navigate(
+          nodeData.parentId
+            ? `/vault/${nodeData.vaultId}/node/${nodeData.parentId}`
+            : `/vault/${nodeData.vaultId}`,
+        );
+      }
     });
   }, [
     decryptChunkedDataByVaultKey,
     getNodeContentPayload,
     nodeData,
     withLoading,
+    enqueueSnackbar,
+    navigate,
   ]);
 
   useEffect(() => {

@@ -84,7 +84,7 @@ export const SignupFormPage = () => {
   const onSubmit = async (data: SignupFormSchemaType) => {
     if (!token) return;
 
-    withLoading(async () => {
+    await withLoading(async () => {
       // パスキー作成リクエスト
       const res = await postVerifyEmail(data);
       const option = {

@@ -83,24 +83,32 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (userMasterKey === null && passkeyKey !== null) {
       withLoading(async () => {
-        // ユーザマスターキー取得API実行
-        const passkeyCredId = encodeBase64(passkeyKey.passkeyCredId);
-        const res = await getUserMasterKeyWrap({ passkeyCredId });
+        try {
+          // ユーザマスターキー取得API実行
+          const passkeyCredId = encodeBase64(passkeyKey.passkeyCredId);
+          const res = await getUserMasterKeyWrap({ passkeyCredId });
 
-        // パスキー鍵で復号しコンテキストに登録
-        const userMasterKeyWrap = decodeBase64(res.data.keyWrap);
-        const userMasterKeyRaw = await decryptByPasskeyKey(userMasterKeyWrap);
-        const userMasterKey = await crypto.subtle.importKey(
-          "raw",
-          userMasterKeyRaw,
-          "AES-GCM",
-          false,
-          ["encrypt", "decrypt"],
-        );
-        setUserMasterKey({
-          key: userMasterKey,
-          userMasterKeyId: res.data.userMasterKeyId,
-        });
+          // パスキー鍵で復号しコンテキストに登録
+          const userMasterKeyWrap = decodeBase64(res.data.keyWrap);
+          const userMasterKeyRaw = await decryptByPasskeyKey(userMasterKeyWrap);
+          const userMasterKey = await crypto.subtle.importKey(
+            "raw",
+            userMasterKeyRaw,
+            "AES-GCM",
+            false,
+            ["encrypt", "decrypt"],
+          );
+          setUserMasterKey({
+            key: userMasterKey,
+            userMasterKeyId: res.data.userMasterKeyId,
+          });
+        } catch {
+          enqueueSnackbar({
+            message: "ユーザマスター鍵の取得に失敗しました",
+            variant: "error",
+          });
+          navigate("/");
+        }
       });
     }
   }, [
@@ -110,6 +118,8 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
     decryptByPasskeyKey,
     getUserMasterKeyWrap,
     withLoading,
+    enqueueSnackbar,
+    navigate,
   ]);
 
   if (needLogin || userMasterKey === null) {

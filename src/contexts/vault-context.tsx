@@ -1,3 +1,4 @@
+import { useSnackbar } from "notistack";
 import {
   createContext,
   type Dispatch,
@@ -8,6 +9,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { useNavigate } from "react-router";
 import type { GetVaultResponse } from "@/api/vault-dto";
 import { decodeBase64 } from "@/core/crypto/base64";
 import { decrypt, encrypt } from "@/core/crypto/encryption";
@@ -22,6 +24,7 @@ import {
   useUserMasterKeyEncryption,
   useUserMasterKeyRequired,
 } from "./key-context";
+import { useLoading } from "./loading-context";
 
 type VaultData = GetVaultResponse;
 
@@ -160,7 +163,11 @@ export const VaultDataProvider = ({
   vaultId: string;
   children: ReactNode;
 }) => {
+  const navigate = useNavigate();
   const { vaultDataMap, vaultKeyDataMap } = useVault();
+  const { enqueueSnackbar } = useSnackbar();
+  const { withLoading } = useLoading();
+
   const vaultData = vaultDataMap.get(vaultId);
   const currentVaultKeyData = vaultData
     ? vaultKeyDataMap.get(vaultData.currentVaultKeyId)
@@ -171,9 +178,29 @@ export const VaultDataProvider = ({
   useEffect(() => {
     (async () => {
       if (vaultData === undefined) {
-        await getAndSetVaultData(vaultId);
+        await withLoading(async () => {
+          try {
+            await getAndSetVaultData(vaultId);
+          } catch {
+            enqueueSnackbar({
+              message: "保管庫情報の取得に失敗しました",
+              variant: "error",
+            });
+            navigate("/");
+          }
+        });
       } else if (currentVaultKeyData === undefined) {
-        await getAndSetVaultKeyData(vaultData.currentVaultKeyId);
+        await withLoading(async () => {
+          try {
+            await getAndSetVaultKeyData(vaultData.currentVaultKeyId);
+          } catch {
+            enqueueSnackbar({
+              message: "保管庫鍵の取得に失敗しました",
+              variant: "error",
+            });
+            navigate("/");
+          }
+        });
       }
     })();
   }, [
@@ -182,6 +209,9 @@ export const VaultDataProvider = ({
     vaultData,
     currentVaultKeyData,
     vaultId,
+    withLoading,
+    enqueueSnackbar,
+    navigate,
   ]);
 
   if (vaultData === undefined || currentVaultKeyData === undefined) {
