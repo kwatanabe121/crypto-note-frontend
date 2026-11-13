@@ -1,3 +1,4 @@
+import { useSnackbar } from "notistack";
 import {
   createContext,
   type ReactNode,
@@ -5,6 +6,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { useNavigate } from "react-router";
 import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
 import { useKeyApi } from "@/hooks/api-hooks";
 import { useLogin } from "@/hooks/auth-hooks";
@@ -50,21 +52,33 @@ export const useAuth = () => {
 };
 
 export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
+  const navigate = useNavigate();
   const { authData } = useAuth();
   const { login } = useLogin();
   const { getUserMasterKeyWrap } = useKeyApi();
   const { passkeyKey, userMasterKey, setUserMasterKey } = useKey();
   const { decryptByPasskeyKey } = usePasskeyEncryption();
   const { withLoading } = useLoading();
+  const { enqueueSnackbar } = useSnackbar();
 
   // 認証情報、パスキー導出鍵がない場合はログイン処理が必要
   const needLogin = authData === null || passkeyKey === null;
 
   useEffect(() => {
     if (needLogin) {
-      withLoading(login);
+      withLoading(async () => {
+        try {
+          await login();
+        } catch {
+          enqueueSnackbar({
+            message: "ログインに失敗しました",
+            variant: "error",
+          });
+          navigate("/");
+        }
+      });
     }
-  }, [login, needLogin, withLoading]);
+  }, [login, needLogin, withLoading, navigate, enqueueSnackbar]);
 
   useEffect(() => {
     if (userMasterKey === null && passkeyKey !== null) {

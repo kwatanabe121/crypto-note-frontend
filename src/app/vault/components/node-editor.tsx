@@ -1,4 +1,5 @@
 import { Box } from "@mui/material";
+import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useLoading } from "@/contexts/loading-context";
@@ -21,6 +22,7 @@ export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
   } = useVaultEncryption(nodeData.vaultId);
   const { withLoading } = useLoading();
   const [payload, setPayload] = useState<ArrayBuffer | null>(null);
+  const { enqueueSnackbar } = useSnackbar();
 
   const refresh = useCallback(async () => {
     await withLoading(async () => {
@@ -44,12 +46,20 @@ export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
 
   const onSave = async (data: ArrayBuffer) => {
     await withLoading(async () => {
-      const content = await chunkAndEncryptByVaultKey(data);
-      await postAddNewRevision({
-        json: { nodeId: nodeData.nodeId, vaultKeyId: vaultKeyData.vaultKeyId },
-        content,
-      });
-      await refreshNodeData();
+      try {
+        const content = await chunkAndEncryptByVaultKey(data);
+        await postAddNewRevision({
+          json: {
+            nodeId: nodeData.nodeId,
+            vaultKeyId: vaultKeyData.vaultKeyId,
+          },
+          content,
+        });
+        enqueueSnackbar({ message: "保存しました", variant: "success" });
+        await refreshNodeData();
+      } catch {
+        enqueueSnackbar({ message: "保存に失敗しました", variant: "error" });
+      }
     });
   };
 

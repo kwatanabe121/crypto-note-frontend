@@ -18,6 +18,7 @@
     "axios": "^1.20.0",
     "change-case": "^5.4.4",
     "github-markdown-css": "^5.9.0",
+    "notistack": "^3.0.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-hook-form": "^7.90.0",
