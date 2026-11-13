@@ -26,7 +26,7 @@ export const NodeContent = ({ vaultId, nodeId }: NodeContentProps) => {
   const { latestNodeRevisionToNodeData } = useNodeDataConversion(vaultId);
 
   const refreshNodeData = useCallback(async () => {
-    withLoading(async () => {
+    await withLoading(async () => {
       try {
         const res = await getNode({ nodeId });
         setNodeDataState(await latestNodeRevisionToNodeData(res.data));
