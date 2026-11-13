@@ -36,37 +36,39 @@ export const useLogin = () => {
 
     isLoggingIn.current = true;
 
-    // チャレンジ発行
-    const res = await postStartLogin();
-    const publicKey = addPrfExtension(
-      PublicKeyCredential.parseRequestOptionsFromJSON(
-        res.data.requestChallengeResponse.publicKey,
-      ),
-    );
-    const option = {
-      publicKey,
-      mediation: res.data.requestChallengeResponse.mediation,
-    };
+    try {
+      // チャレンジ発行
+      const res = await postStartLogin();
+      const publicKey = addPrfExtension(
+        PublicKeyCredential.parseRequestOptionsFromJSON(
+          res.data.requestChallengeResponse.publicKey,
+        ),
+      );
+      const option = {
+        publicKey,
+        mediation: res.data.requestChallengeResponse.mediation,
+      };
 
-    // パスキーによる署名
-    const cred = await navigator.credentials.get(option);
-    if (!(cred instanceof PublicKeyCredential)) {
-      return;
+      // パスキーによる署名
+      const cred = await navigator.credentials.get(option);
+      if (!(cred instanceof PublicKeyCredential)) {
+        return;
+      }
+
+      // prf結果を削除
+      const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
+
+      // 署名検証
+      await postFinishLogin({ token: res.data.token, reg });
+
+      // prfからパスキー鍵を導出して登録
+      await deriveAndSetPasskeyKey(prf, credId);
+
+      // セッション情報を認証contextに設定
+      await getAndSetSession();
+    } finally {
+      isLoggingIn.current = false;
     }
-
-    // prf結果を削除
-    const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
-
-    // 署名検証
-    await postFinishLogin({ token: res.data.token, reg });
-
-    // prfからパスキー鍵を導出して登録
-    await deriveAndSetPasskeyKey(prf, credId);
-
-    // セッション情報を認証contextに設定
-    await getAndSetSession();
-
-    isLoggingIn.current = false;
   }, [
     getAndSetSession,
     addPrfExtension,
