@@ -40,26 +40,26 @@ export const KeyContextProvider = ({ children }: { children: ReactNode }) => {
     useState<UserMasterKey | null>(null);
 
   const value: KeyContextType = {
-    getPasskeyKey: () => passkey.current,
-    setPasskeyKey: (key: PasskeyKey | null) => {
+    getPasskeyKey: useCallback(() => passkey.current, []),
+    setPasskeyKey: useCallback((key: PasskeyKey | null) => {
       passkey.current = key;
       setPasskeyState(key);
-    },
+    }, []),
     passkeyKey: passkeyState,
 
-    getUserMasterKey: () => userMasterKey.current,
-    setUserMasterKey: (key: UserMasterKey | null) => {
+    getUserMasterKey: useCallback(() => userMasterKey.current, []),
+    setUserMasterKey: useCallback((key: UserMasterKey | null) => {
       userMasterKey.current = key;
       setUserMasterKeyState(key);
-    },
+    }, []),
     userMasterKey: userMasterKeyState,
 
-    clearKey: () => {
+    clearKey: useCallback(() => {
       passkey.current = null;
       setPasskeyState(null);
       userMasterKey.current = null;
       setUserMasterKeyState(null);
-    },
+    }, []),
   };
 
   return <KeyContext value={value}>{children}</KeyContext>;

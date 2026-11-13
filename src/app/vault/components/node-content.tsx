@@ -1,5 +1,7 @@
+import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
-import { Navigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
+import { useLoading } from "@/contexts/loading-context";
 import type { NodeData } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
 import { useNodeDataConversion } from "@/hooks/node-hooks";
@@ -13,17 +15,38 @@ interface NodeContentProps {
 }
 
 export const NodeContent = ({ vaultId, nodeId }: NodeContentProps) => {
+  const navigate = useNavigate();
   const [nodeDataState, setNodeDataState] = useState<NodeData | null>(null);
   const { getNode } = useVaultApi();
+  const { withLoading } = useLoading();
+  const { enqueueSnackbar } = useSnackbar();
 
   const nodeData = nodeDataState;
 
   const { latestNodeRevisionToNodeData } = useNodeDataConversion(vaultId);
 
   const refreshNodeData = useCallback(async () => {
-    const res = await getNode({ nodeId });
-    setNodeDataState(await latestNodeRevisionToNodeData(res.data));
-  }, [getNode, latestNodeRevisionToNodeData, nodeId]);
+    await withLoading(async () => {
+      try {
+        const res = await getNode({ nodeId });
+        setNodeDataState(await latestNodeRevisionToNodeData(res.data));
+      } catch {
+        enqueueSnackbar({
+          message: "データの取得に失敗しました",
+          variant: "error",
+        });
+        navigate(`/vault/${vaultId}`);
+      }
+    });
+  }, [
+    getNode,
+    latestNodeRevisionToNodeData,
+    vaultId,
+    nodeId,
+    withLoading,
+    enqueueSnackbar,
+    navigate,
+  ]);
 
   useEffect(() => {
     (async () => {

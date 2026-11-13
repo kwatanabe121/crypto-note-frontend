@@ -1,6 +1,8 @@
 import { Box } from "@mui/material";
+import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import { useLoading } from "@/contexts/loading-context";
 import { useVaultEncryption } from "@/contexts/vault-context";
 import type { NodeData } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
@@ -12,34 +14,68 @@ interface NodeEditorProps {
 }
 
 export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
+  const navigate = useNavigate();
   const { getNodeContentPayload, postAddNewRevision } = useVaultApi();
   const {
     decryptChunkedDataByVaultKey,
     chunkAndEncryptByVaultKey,
     vaultKeyData,
   } = useVaultEncryption(nodeData.vaultId);
+  const { withLoading } = useLoading();
   const [payload, setPayload] = useState<ArrayBuffer | null>(null);
+  const { enqueueSnackbar } = useSnackbar();
 
   const refresh = useCallback(async () => {
-    const res = await getNodeContentPayload({
-      nodeId: nodeData.nodeId,
-      serialNumber: nodeData.serialNumber,
-      vaultKeyId: nodeData.vaultKeyId,
+    await withLoading(async () => {
+      try {
+        const res = await getNodeContentPayload({
+          nodeId: nodeData.nodeId,
+          serialNumber: nodeData.serialNumber,
+          vaultKeyId: nodeData.vaultKeyId,
+        });
+        setPayload(await decryptChunkedDataByVaultKey(res.data));
+      } catch {
+        enqueueSnackbar({
+          message: "データの取得に失敗しました",
+          variant: "error",
+        });
+        navigate(
+          nodeData.parentId
+            ? `/vault/${nodeData.vaultId}/node/${nodeData.parentId}`
+            : `/vault/${nodeData.vaultId}`,
+        );
+      }
     });
-    setPayload(await decryptChunkedDataByVaultKey(res.data));
-  }, [decryptChunkedDataByVaultKey, getNodeContentPayload, nodeData]);
+  }, [
+    decryptChunkedDataByVaultKey,
+    getNodeContentPayload,
+    nodeData,
+    withLoading,
+    enqueueSnackbar,
+    navigate,
+  ]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
   const onSave = async (data: ArrayBuffer) => {
-    const content = await chunkAndEncryptByVaultKey(data);
-    await postAddNewRevision({
-      json: { nodeId: nodeData.nodeId, vaultKeyId: vaultKeyData.vaultKeyId },
-      content,
+    await withLoading(async () => {
+      try {
+        const content = await chunkAndEncryptByVaultKey(data);
+        await postAddNewRevision({
+          json: {
+            nodeId: nodeData.nodeId,
+            vaultKeyId: vaultKeyData.vaultKeyId,
+          },
+          content,
+        });
+        enqueueSnackbar({ message: "保存しました", variant: "success" });
+        await refreshNodeData();
+      } catch {
+        enqueueSnackbar({ message: "保存に失敗しました", variant: "error" });
+      }
     });
-    await refreshNodeData();
   };
 
   if (payload === null) {
@@ -47,7 +83,7 @@ export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
   }
 
   return (
-    <Box>
+    <Box className="flex flex-1 min-h-0 flex-col">
       <Link
         to={
           nodeData.parentId

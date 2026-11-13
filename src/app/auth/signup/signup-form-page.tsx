@@ -11,7 +11,9 @@ import {
 } from "@/api/authentication-api";
 import { FormItem } from "@/components/form-item";
 import { usePasskeyEncryption } from "@/contexts/key-context";
+import { useLoading } from "@/contexts/loading-context";
 import { encodeBase64 } from "@/core/crypto/base64";
+import { useGetSession } from "@/hooks/auth-hooks";
 import { useWebAuthnOption } from "@/hooks/key-hooks";
 import type { SignupNotificationPageState } from "./signup-notification-page";
 
@@ -40,6 +42,8 @@ export const SignupFormPage = () => {
   const { addPrfExtension, deletePrfExtension, deriveAndSetPasskeyKey } =
     useWebAuthnOption();
   const { encryptByPasskeyKey } = usePasskeyEncryption();
+  const { withLoading } = useLoading();
+  const { getAndSetSession } = useGetSession();
 
   const token = searchParams.get("token");
 
@@ -58,67 +62,75 @@ export const SignupFormPage = () => {
   });
 
   useEffect(() => {
-    if (token) {
-      setValue("token", token);
-      getSignupEmail({ token })
-        .then((res) => {
-          setValue("email", res.data.email);
-        })
-        .catch((_) => {
-          navigate("/auth/signup/notification", {
-            state: {
-              kind: "failedToGetEmail",
-            } satisfies SignupNotificationPageState,
-          });
-        });
+    if (!token) {
+      return;
     }
-  }, [token, setValue, navigate]);
+
+    withLoading(async () => {
+      setValue("token", token);
+      try {
+        const res = await getSignupEmail({ token });
+        setValue("email", res.data.email);
+      } catch {
+        navigate("/auth/signup/notification", {
+          state: {
+            kind: "failedToGetEmail",
+          } satisfies SignupNotificationPageState,
+        });
+      }
+    });
+  }, [token, setValue, navigate, withLoading]);
 
   const onSubmit = async (data: SignupFormSchemaType) => {
     if (!token) return;
 
-    // パスキー作成リクエスト
-    const res = await postVerifyEmail(data);
-    const option = {
-      publicKey: addPrfExtension(
-        PublicKeyCredential.parseCreationOptionsFromJSON(res.data.publicKey),
-      ) as PublicKeyCredentialCreationOptions,
-    };
+    await withLoading(async () => {
+      // パスキー作成リクエスト
+      const res = await postVerifyEmail(data);
+      const option = {
+        publicKey: addPrfExtension(
+          PublicKeyCredential.parseCreationOptionsFromJSON(res.data.publicKey),
+        ) as PublicKeyCredentialCreationOptions,
+      };
 
-    // パスキー作成
-    const cred = await navigator.credentials.create(option);
-    if (!(cred instanceof PublicKeyCredential)) return;
+      // パスキー作成
+      const cred = await navigator.credentials.create(option);
+      if (!(cred instanceof PublicKeyCredential)) return;
 
-    // prf結果抽出とPasskeyKey登録
-    const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
+      // prf結果抽出とPasskeyKey登録
+      const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
 
-    // パスキー鍵登録
-    await deriveAndSetPasskeyKey(prf, credId);
+      // パスキー鍵登録
+      await deriveAndSetPasskeyKey(prf, credId);
 
-    // 新規ユーザマスターキー作成
-    const userMasterKey = crypto.getRandomValues(new Uint8Array(32)).buffer;
-    const keyWrap = await encryptByPasskeyKey(userMasterKey);
-    const keyWrapBase64 = encodeBase64(keyWrap);
+      // 新規ユーザマスターキー作成
+      const userMasterKey = crypto.getRandomValues(new Uint8Array(32)).buffer;
+      const keyWrap = await encryptByPasskeyKey(userMasterKey);
+      const keyWrapBase64 = encodeBase64(keyWrap);
 
-    // パスキー名
-    const passkeyName = new TextEncoder().encode("passkey name").buffer;
-    const encryptedPasskeyNameBase64 = encodeBase64(
-      await encryptByPasskeyKey(passkeyName),
-    );
+      // パスキー名
+      const passkeyName = new TextEncoder().encode("passkey name").buffer;
+      const encryptedPasskeyNameBase64 = encodeBase64(
+        await encryptByPasskeyKey(passkeyName),
+      );
 
-    // サインアップ完了処理
-    await postSignupComplete({
-      token,
-      reg,
-      encryptedPasskeyName: encryptedPasskeyNameBase64,
-      keyWrap: keyWrapBase64,
-    });
+      // サインアップ完了処理
+      await postSignupComplete({
+        token,
+        reg,
+        encryptedPasskeyName: encryptedPasskeyNameBase64,
+        keyWrap: keyWrapBase64,
+      });
 
-    // 画面遷移
-    navigate("/auth/signup/notification", {
-      state: {
-        kind: "completed",
-      } satisfies SignupNotificationPageState,
+      // セッション情報取得
+      await getAndSetSession();
+
+      // 画面遷移
+      navigate("/auth/signup/notification", {
+        state: {
+          kind: "completed",
+        } satisfies SignupNotificationPageState,
+      });
     });
   };
 
