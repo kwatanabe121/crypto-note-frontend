@@ -13,6 +13,7 @@ import { FormItem } from "@/components/form-item";
 import { usePasskeyEncryption } from "@/contexts/key-context";
 import { useLoading } from "@/contexts/loading-context";
 import { encodeBase64 } from "@/core/crypto/base64";
+import { useGetSession } from "@/hooks/auth-hooks";
 import { useWebAuthnOption } from "@/hooks/key-hooks";
 import type { SignupNotificationPageState } from "./signup-notification-page";
 
@@ -42,6 +43,7 @@ export const SignupFormPage = () => {
     useWebAuthnOption();
   const { encryptByPasskeyKey } = usePasskeyEncryption();
   const { withLoading } = useLoading();
+  const { getAndSetSession } = useGetSession();
 
   const token = searchParams.get("token");
 
@@ -119,6 +121,9 @@ export const SignupFormPage = () => {
         encryptedPasskeyName: encryptedPasskeyNameBase64,
         keyWrap: keyWrapBase64,
       });
+
+      // セッション情報取得
+      await getAndSetSession();
 
       // 画面遷移
       navigate("/auth/signup/notification", {

@@ -13,7 +13,7 @@ export const SingupNotificationPage = () => {
   const location = useLocation();
   const { kind } = location.state as SignupNotificationPageState;
 
-  const [count, setCount] = useState(10);
+  const [count, setCount] = useState(5);
 
   useEffect(() => {
     if (kind === "completed") {
