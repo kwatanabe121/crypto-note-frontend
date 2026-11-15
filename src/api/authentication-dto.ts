@@ -13,8 +13,6 @@ export interface GetSignupEmailResponseParameter {
 export interface PostVerifyEmailRequestParameter {
   token: string;
   email: string;
-  userName: string;
-  displayName: string;
 }
 
 export interface PostVerifyEmailResponseParameter {

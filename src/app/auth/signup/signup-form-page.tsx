@@ -20,18 +20,6 @@ import type { SignupNotificationPageState } from "./signup-notification-page";
 const signupFormSchema = z.object({
   token: z.string(),
   email: z.email("メールアドレスを取得できませんでした"),
-  userName: z
-    .string()
-    .max(256, { message: "256文字以内で入力してください" })
-    .min(1, { message: "ユーザ名を入力してください" })
-    .regex(
-      /^[a-zA-Z0-9._]*$/,
-      "英大文字、英小文字、数字、アンダースコアで入力してください",
-    ),
-  displayName: z
-    .string()
-    .max(256, { message: "256文字以内で入力してください" })
-    .min(1, { message: "表示名を入力してください" }),
 });
 
 type SignupFormSchemaType = z.infer<typeof signupFormSchema>;
@@ -55,8 +43,6 @@ export const SignupFormPage = () => {
   } = useForm<SignupFormSchemaType>({
     defaultValues: {
       email: "",
-      userName: "",
-      displayName: "",
     },
     resolver: zodResolver(signupFormSchema),
   });
@@ -155,31 +141,9 @@ export const SignupFormPage = () => {
         />
       </FormItem>
 
-      <FormItem
-        name="userName"
-        label="user name"
-        errorState={errors.userName}
-        className="m-2"
-      >
-        <Input id="userName" {...register("userName")} className="w-full" />
-      </FormItem>
-
-      <FormItem
-        name="displayName"
-        label="display name"
-        errorState={errors.displayName}
-        className="m-2"
-      >
-        <Input
-          id="displayName"
-          {...register("displayName")}
-          className="w-full"
-        />
-      </FormItem>
-
       <Box className="my-5 mx-auto w-60">
         <Button type="submit" variant="contained" className="w-full">
-          submit
+          パスキー作成
         </Button>
       </Box>
     </Box>
