@@ -1,7 +1,7 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { SignupFormPage } from "./signup/signup-form-page";
 import { SingupNotificationPage } from "./signup/signup-notification-page";
-import { SignupPage } from "./signup/signup-page";
+// import { SignupPage } from "./signup/signup-page";
 
 export const authRouter: RouteObject[] = [
   {
@@ -9,7 +9,7 @@ export const authRouter: RouteObject[] = [
     children: [
       {
         index: true,
-        Component: SignupPage,
+        element: <Navigate to="/" />,
       },
       {
         path: "form",

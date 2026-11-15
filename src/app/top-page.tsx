@@ -36,9 +36,6 @@ export const TopPage = () => {
   return (
     <ul>
       <li>
-        <Link to="/auth/signup">サインアップ</Link>
-      </li>
-      <li>
         <Button onClick={onClickLogout} variant="outlined" disabled={!authData}>
           ログアウト
         </Button>
