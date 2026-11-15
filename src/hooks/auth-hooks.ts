@@ -1,6 +1,5 @@
 import axios, { HttpStatusCode } from "axios";
 import { useCallback, useRef } from "react";
-import { useNavigate } from "react-router";
 import { postFinishLogin, postStartLogin } from "@/api/authentication-api";
 import { deleteSession, getSession } from "@/api/session-api";
 import { useAuth } from "@/contexts/auth-context";
@@ -27,6 +26,7 @@ export const useLogin = () => {
   const { getAndSetSession } = useGetSession();
   const { addPrfExtension, deletePrfExtension, deriveAndSetPasskeyKey } =
     useWebAuthnOption();
+  const { logout } = useLogout();
   const isLoggingIn = useRef(false);
 
   const login = useCallback(async () => {
@@ -35,6 +35,10 @@ export const useLogin = () => {
     }
 
     isLoggingIn.current = true;
+
+    try {
+      await logout();
+    } catch {}
 
     try {
       // チャレンジ発行
@@ -74,13 +78,13 @@ export const useLogin = () => {
     addPrfExtension,
     deletePrfExtension,
     deriveAndSetPasskeyKey,
+    logout,
   ]);
 
   return { login };
 };
 
 export const useLogout = () => {
-  const navigate = useNavigate();
   const { clearAuthData } = useAuth();
   const { clearKey } = useKey();
   const { clearVault } = useVault();
@@ -91,8 +95,7 @@ export const useLogout = () => {
     clearVault();
 
     await deleteSession();
-    navigate("/");
-  }, [navigate, clearAuthData, clearKey, clearVault]);
+  }, [clearAuthData, clearKey, clearVault]);
 
   return { logout };
 };
