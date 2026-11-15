@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Box, Button, Input } from "@mui/material";
+import { useSnackbar } from "notistack";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import z from "zod";
@@ -17,6 +18,7 @@ type SignupFormSchemaType = z.infer<typeof signupFormSchema>;
 export const SignupPage = () => {
   const navigate = useNavigate();
   const { withLoading } = useLoading();
+  const { enqueueSnackbar } = useSnackbar();
 
   const {
     handleSubmit,
@@ -29,10 +31,17 @@ export const SignupPage = () => {
 
   const onSubmit = (data: SignupFormSchemaType) => {
     withLoading(async () => {
-      await postSignupRequest({ email: data.email });
-      navigate("/auth/signup/notification", {
-        state: { kind: "emailSent" } satisfies SignupNotificationPageState,
-      });
+      try {
+        await postSignupRequest({ email: data.email });
+        navigate("/auth/signup/notification", {
+          state: { kind: "emailSent" } satisfies SignupNotificationPageState,
+        });
+      } catch {
+        enqueueSnackbar({
+          message: "サインアップ要求に失敗しました",
+          variant: "error",
+        });
+      }
     });
   };
 
