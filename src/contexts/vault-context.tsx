@@ -270,7 +270,7 @@ export const useVaultEncryption = (vaultId: string) => {
       );
 
       const encChunks = await Promise.all(
-        chunks.entries().map(async ([i, chunk]) => {
+        chunks.map(async (chunk, i) => {
           const chunkWithMetadata = new Uint8Array(chunk.byteLength + 40);
           chunkWithMetadata.set(dataId, 0);
           chunkWithMetadata.set(u64NumberToUint8Array(i), 32);
@@ -299,21 +299,18 @@ export const useVaultEncryption = (vaultId: string) => {
       const dataId = decodeBase64(header.dataIdBase64);
 
       const array = await Promise.all(
-        encChunks
-          .slice(1)
-          .entries()
-          .map(async ([idx, encChunk]) => {
-            const chunkWithMetadata = await decryptByVaultKey(encChunk);
-            const headerDataId = chunkWithMetadata.slice(0, 32);
-            const headerIdx = Number(
-              new DataView(chunkWithMetadata, 32, 8).getBigUint64(0, false),
-            );
-            if (!equalArrayBuffer(headerDataId, dataId) || headerIdx !== idx) {
-              throw Error("不正なデータを検知しました");
-            }
+        encChunks.slice(1).map(async (encChunk, idx) => {
+          const chunkWithMetadata = await decryptByVaultKey(encChunk);
+          const headerDataId = chunkWithMetadata.slice(0, 32);
+          const headerIdx = Number(
+            new DataView(chunkWithMetadata, 32, 8).getBigUint64(0, false),
+          );
+          if (!equalArrayBuffer(headerDataId, dataId) || headerIdx !== idx) {
+            throw Error("不正なデータを検知しました");
+          }
 
-            return chunkWithMetadata.slice(40);
-          }),
+          return chunkWithMetadata.slice(40);
+        }),
       );
       return concatChunks(array);
     },
