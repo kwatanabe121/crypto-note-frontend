@@ -17,7 +17,7 @@ import {
   concatChunks,
   deserializeChunks,
   equalArrayBuffer,
-  type HeaderChunckTypeV0,
+  type HeaderChunkTypeV0,
   serializeChunks,
   toChunks,
   u64NumberToUint8Array,
@@ -264,7 +264,7 @@ export const useVaultEncryption = (vaultId: string) => {
         version: 0,
         chunkNum: chunks.length,
         dataIdBase64: encodeBase64(dataId.buffer),
-      } satisfies HeaderChunckTypeV0);
+      } satisfies HeaderChunkTypeV0);
       const headerChunk = await encryptByVaultKey(
         new TextEncoder().encode(header).buffer,
       );
@@ -290,7 +290,7 @@ export const useVaultEncryption = (vaultId: string) => {
 
       const header = JSON.parse(
         new TextDecoder().decode(await decryptByVaultKey(encChunks[0])),
-      ) as HeaderChunckTypeV0;
+      ) as HeaderChunkTypeV0;
 
       if (encChunks.length !== header.chunkNum + 1) {
         throw Error("不正なデータを検知しました");

@@ -91,7 +91,7 @@ export const concatChunks = (array: ArrayBuffer[]) => {
   return data.buffer;
 };
 
-export interface HeaderChunckTypeV0 {
+export interface HeaderChunkTypeV0 {
   version: number;
   chunkNum: number;
   dataIdBase64: string;
