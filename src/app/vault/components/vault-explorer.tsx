@@ -1,4 +1,16 @@
-import { Box, Button } from "@mui/material";
+import DeleteIcon from "@mui/icons-material/DeleteTwoTone";
+import DescriptionIcon from "@mui/icons-material/DescriptionTwoTone";
+import FolderIcon from "@mui/icons-material/FolderTwoTone";
+import {
+  Box,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from "@mui/material";
 import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
@@ -9,6 +21,7 @@ import type { NodeData, NodeKind } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
 import { useNodeDataConversion } from "@/hooks/node-hooks";
 import { CreateNodeDialog } from "./create-node-dialog";
+import { DeleteNodeDialog } from "./delete-node-dialog";
 
 interface VaultExplorerProps {
   vaultId: string;
@@ -18,6 +31,11 @@ interface VaultExplorerProps {
 interface CreateNewNodeDialogProps {
   open: boolean;
   kind: NodeKind;
+}
+
+interface DeleteNodeDialogProps {
+  open: boolean;
+  targetNodeData?: NodeData;
 }
 
 export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
@@ -33,6 +51,8 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
     open: false,
     kind: "directory",
   });
+  const [deleteDialogProps, setDeleteDialogProps] =
+    useState<DeleteNodeDialogProps>({ open: false });
 
   const refresh = useCallback(async () => {
     await withLoading(async () => {
@@ -99,6 +119,10 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
     setDialogProps({ open: true, kind: "file" });
   };
 
+  const onClickDelete = (targetNodeData: NodeData) => {
+    setDeleteDialogProps({ open: true, targetNodeData });
+  };
+
   if (nodeData && nodeData?.vaultId !== vaultId) {
     return <Navigate to={`/vault/${vaultId}`} />;
   }
@@ -117,32 +141,86 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
       <Button variant="contained" onClick={onCreateTextFile}>
         新規テキストファイル
       </Button>
-      <Box>
-        {nodes === null
-          ? "loading"
-          : nodes.map((node) => {
-              return (
-                <Box key={node.nodeId}>
-                  <Link
-                    to={`/vault/${vaultId}/node/${node.nodeId}`}
-                    state={{ nodeData: node }}
-                  >
-                    {node.metadata?.name ?? node.nodeId}
-                  </Link>
-                </Box>
-              );
-            })}
-      </Box>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell align="left">名前</TableCell>
+              <TableCell align="center" sx={{ width: "200px" }}>
+                作成日
+              </TableCell>
+              <TableCell align="center" sx={{ width: "200px" }}>
+                更新日
+              </TableCell>
+              <TableCell align="center"></TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {nodes === null
+              ? null
+              : nodes.map((node) => {
+                  let icon = null;
+                  if (node.kind === "directory") {
+                    icon = <FolderIcon color="primary" />;
+                  } else if (node.kind === "file") {
+                    icon = <DescriptionIcon color="success" />;
+                  }
+
+                  return (
+                    <TableRow key={node.nodeId}>
+                      <TableCell>
+                        <Link
+                          to={`/vault/${vaultId}/node/${node.nodeId}`}
+                          state={{ nodeData: node }}
+                          className="block p-2"
+                        >
+                          <Box className="inline m-2">{icon}</Box>
+                          {node.metadata?.name ?? node.nodeId}
+                        </Link>
+                      </TableCell>
+                      <TableCell align="center">{node.createdAt}</TableCell>
+                      <TableCell align="center">
+                        {node.updatedAt ?? ""}
+                      </TableCell>
+                      <TableCell align="center">
+                        <Button
+                          className="inline"
+                          onClick={() => {
+                            onClickDelete(node);
+                          }}
+                        >
+                          <DeleteIcon color="action" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       <CreateNodeDialog
         open={dialogProps.open}
         onClose={() => {
-          setDialogProps({ open: false, kind: "directory" });
+          setDialogProps((props) => {
+            return { ...props, open: false };
+          });
         }}
         refresh={refresh}
         vaultId={vaultId}
         kind={dialogProps.kind}
         nodeId={nodeData?.nodeId}
+      />
+
+      <DeleteNodeDialog
+        open={deleteDialogProps.open}
+        nodeData={deleteDialogProps.targetNodeData}
+        onClose={() => {
+          setDeleteDialogProps((_) => {
+            return { open: false };
+          });
+        }}
+        refresh={refresh}
       />
     </Box>
   );

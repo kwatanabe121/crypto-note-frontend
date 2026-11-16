@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { getUserMasterKeyWrap, getVaultKeyWrap } from "@/api/key-api";
 import { getSession } from "@/api/session-api";
 import {
+  deleteNode,
   getNode,
   getNodeChildren,
   getNodeContentPayload,
@@ -76,6 +77,10 @@ export const useVaultApi = () => {
 
     postAddNewRevision: useMemo(() => {
       return apiCallOrLogin(postAddNewRevision);
+    }, [apiCallOrLogin]),
+
+    deleteNode: useMemo(() => {
+      return apiCallOrLogin(deleteNode);
     }, [apiCallOrLogin]),
   };
 };

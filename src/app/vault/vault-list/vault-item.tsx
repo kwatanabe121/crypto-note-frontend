@@ -1,4 +1,4 @@
-import { Box } from "@mui/material";
+import { TableCell, TableRow } from "@mui/material";
 import { useEffect } from "react";
 import { Link } from "react-router";
 import type { GetVaultResponse } from "@/api/vault-dto";
@@ -22,12 +22,18 @@ export const VaultItem = ({ vaultData }: VaultItemProps) => {
   }, [vaultKeyData, vaultData, getAndSetVaultKeyData]);
 
   return (
-    <Box>
-      {vaultKeyData ? (
-        <Link to={`/vault/${vaultData.id}`}>{vaultKeyData.vaultName}</Link>
-      ) : (
-        "loading..."
-      )}
-    </Box>
+    <TableRow key={vaultData.id}>
+      <TableCell>
+        {vaultKeyData ? (
+          <Link to={`/vault/${vaultData.id}`} className="block p-2">
+            {vaultKeyData.vaultName}
+          </Link>
+        ) : (
+          "loading..."
+        )}
+      </TableCell>
+      <TableCell align="center">{vaultData.createdAt}</TableCell>
+      <TableCell align="center"></TableCell>
+    </TableRow>
   );
 };

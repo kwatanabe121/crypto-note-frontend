@@ -114,7 +114,7 @@ export const CreateNodeDialog = ({
           <Button type="submit" variant="contained" color="primary">
             作成
           </Button>
-          <Button onClick={handleClose} variant="outlined" color="secondary">
+          <Button onClick={handleClose} variant="outlined" color="inherit">
             閉じる
           </Button>
         </DialogActions>

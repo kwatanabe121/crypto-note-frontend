@@ -1,4 +1,13 @@
-import { Box, Button } from "@mui/material";
+import {
+  Box,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useGetVaultData, useVault } from "@/contexts/vault-context";
@@ -34,11 +43,24 @@ export const VaultListPage = () => {
       <Button variant="contained" onClick={onCreateNew}>
         新規保管庫
       </Button>
-      <Box>
-        {vaultEntries.map(([id, vaultData]) => {
-          return <VaultItem key={id} vaultData={vaultData} />;
-        })}
-      </Box>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell align="left">保管庫名</TableCell>
+              <TableCell align="center" sx={{ width: "200px" }}>
+                作成日
+              </TableCell>
+              <TableCell sx={{ width: "200px" }}></TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {vaultEntries.map(([id, vaultData]) => {
+              return <VaultItem key={id} vaultData={vaultData} />;
+            })}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       <CreateVaultDialog
         open={open}
