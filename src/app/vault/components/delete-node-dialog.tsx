@@ -39,6 +39,7 @@ export const DeleteNodeDialog = ({
 
     try {
       await deleteNode({ nodeId: nodeData.nodeId });
+      enqueueSnackbar({ message: "削除しました", variant: "success" });
     } catch {
       enqueueSnackbar({ message: "削除に失敗しました", variant: "error" });
     }

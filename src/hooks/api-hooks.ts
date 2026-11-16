@@ -3,6 +3,7 @@ import { getUserMasterKeyWrap, getVaultKeyWrap } from "@/api/key-api";
 import { getSession } from "@/api/session-api";
 import {
   deleteNode,
+  deleteVault,
   getNode,
   getNodeChildren,
   getNodeContentPayload,
@@ -81,6 +82,10 @@ export const useVaultApi = () => {
 
     deleteNode: useMemo(() => {
       return apiCallOrLogin(deleteNode);
+    }, [apiCallOrLogin]),
+
+    deleteVault: useMemo(() => {
+      return apiCallOrLogin(deleteVault);
     }, [apiCallOrLogin]),
   };
 };
