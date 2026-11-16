@@ -16,7 +16,7 @@ export const u64NumberToUint8Array = (x: number) => {
 
 export const toChunks = (data: ArrayBuffer) => {
   const chunks: ArrayBuffer[] = [];
-  for (let i = 0; i < data.byteLength / CHUNK_SIZE + 1; i++) {
+  for (let i = 0; i < data.byteLength / CHUNK_SIZE; i++) {
     chunks.push(data.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE));
   }
   return chunks;
