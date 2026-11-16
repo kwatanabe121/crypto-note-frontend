@@ -1,6 +1,6 @@
 const CHUNK_SIZE = 2 ** 20;
 
-const u64NumberToUint8Array = (x: number) => {
+export const u64NumberToUint8Array = (x: number) => {
   if (!Number.isSafeInteger(x) || x < 0) {
     throw new RangeError("64bit整数変換エラー");
   }
@@ -16,10 +16,21 @@ const u64NumberToUint8Array = (x: number) => {
 
 export const toChunks = (data: ArrayBuffer) => {
   const chunks: ArrayBuffer[] = [];
-  for (let i = 0; i < data.byteLength / CHUNK_SIZE; i++) {
+  for (let i = 0; i < data.byteLength / CHUNK_SIZE + 1; i++) {
     chunks.push(data.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE));
   }
   return chunks;
+};
+
+export const equalArrayBuffer = (a: ArrayBuffer, b: ArrayBuffer) => {
+  const aBytes = new Uint8Array(a);
+  const bBytes = new Uint8Array(b);
+
+  if (aBytes.length !== bBytes.length) {
+    return false;
+  }
+
+  return aBytes.every((value, index) => value === bBytes[index]);
 };
 
 export const serializeChunks = (chunks: ArrayBuffer[]) => {
@@ -79,3 +90,9 @@ export const concatChunks = (array: ArrayBuffer[]) => {
 
   return data.buffer;
 };
+
+export interface HeaderChunckTypeV0 {
+  version: number;
+  chunkNum: number;
+  dataIdBase64: string;
+}
