@@ -11,13 +11,16 @@ import {
 } from "react";
 import { useNavigate } from "react-router";
 import type { GetVaultResponse } from "@/api/vault-dto";
-import { decodeBase64 } from "@/core/crypto/base64";
+import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
 import { decrypt, encrypt } from "@/core/crypto/encryption";
 import {
   concatChunks,
   deserializeChunks,
+  equalArrayBuffer,
+  type HeaderChunkTypeV0,
   serializeChunks,
   toChunks,
+  u64NumberToUint8Array,
 } from "@/core/data/chunk";
 import { useKeyApi, useVaultApi } from "@/hooks/api-hooks";
 import {
@@ -255,12 +258,28 @@ export const useVaultEncryption = (vaultId: string) => {
   const chunkAndEncryptByVaultKey = useCallback(
     async (data: ArrayBuffer) => {
       const chunks = toChunks(data);
+
+      const dataId = crypto.getRandomValues(new Uint8Array(32));
+      const header = JSON.stringify({
+        version: 0,
+        chunkNum: chunks.length,
+        dataIdBase64: encodeBase64(dataId.buffer),
+      } satisfies HeaderChunkTypeV0);
+      const headerChunk = await encryptByVaultKey(
+        new TextEncoder().encode(header).buffer,
+      );
+
       const encChunks = await Promise.all(
-        chunks.map(async (chunk) => {
-          return await encryptByVaultKey(chunk);
+        chunks.map(async (chunk, i) => {
+          const chunkWithMetadata = new Uint8Array(chunk.byteLength + 40);
+          chunkWithMetadata.set(dataId, 0);
+          chunkWithMetadata.set(u64NumberToUint8Array(i), 32);
+          chunkWithMetadata.set(new Uint8Array(chunk), 40);
+          return await encryptByVaultKey(chunkWithMetadata.buffer);
         }),
       );
-      return serializeChunks(encChunks);
+
+      return serializeChunks([headerChunk, ...encChunks]);
     },
     [encryptByVaultKey],
   );
@@ -268,9 +287,29 @@ export const useVaultEncryption = (vaultId: string) => {
   const decryptChunkedDataByVaultKey = useCallback(
     async (data: ArrayBuffer) => {
       const encChunks = deserializeChunks(data);
+
+      const header = JSON.parse(
+        new TextDecoder().decode(await decryptByVaultKey(encChunks[0])),
+      ) as HeaderChunkTypeV0;
+
+      if (encChunks.length !== header.chunkNum + 1) {
+        throw Error("不正なデータを検知しました");
+      }
+
+      const dataId = decodeBase64(header.dataIdBase64);
+
       const array = await Promise.all(
-        encChunks.map(async (encChunk) => {
-          return await decryptByVaultKey(encChunk);
+        encChunks.slice(1).map(async (encChunk, idx) => {
+          const chunkWithMetadata = await decryptByVaultKey(encChunk);
+          const headerDataId = chunkWithMetadata.slice(0, 32);
+          const headerIdx = Number(
+            new DataView(chunkWithMetadata, 32, 8).getBigUint64(0, false),
+          );
+          if (!equalArrayBuffer(headerDataId, dataId) || headerIdx !== idx) {
+            throw Error("不正なデータを検知しました");
+          }
+
+          return chunkWithMetadata.slice(40);
         }),
       );
       return concatChunks(array);

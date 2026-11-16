@@ -34,7 +34,8 @@ export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
           vaultKeyId: nodeData.vaultKeyId,
         });
         setPayload(await decryptChunkedDataByVaultKey(res.data));
-      } catch {
+      } catch (error) {
+        console.log(error);
         enqueueSnackbar({
           message: "データの取得に失敗しました",
           variant: "error",
