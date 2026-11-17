@@ -36,7 +36,11 @@ export const VaultItem = ({ vaultData, onClickDelete }: VaultItemProps) => {
       </TableCell>
       <TableCell align="center">{vaultData.createdAt}</TableCell>
       <TableCell align="center">
-        <Button className="inline" onClick={onClickDelete}>
+        <Button
+          className="inline"
+          onClick={onClickDelete}
+          aria-label="保管庫を削除"
+        >
           <DeleteIcon color="action" />
         </Button>
       </TableCell>

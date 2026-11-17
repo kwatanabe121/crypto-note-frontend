@@ -188,6 +188,7 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
                           onClick={() => {
                             onClickDelete(node);
                           }}
+                          aria-label="ノードを削除"
                         >
                           <DeleteIcon color="action" />
                         </Button>
