@@ -1,6 +1,8 @@
 import { serializeChunks } from "@/core/data/chunk";
 import { api } from "./api";
 import type {
+  DeleteNodeRequestParameter,
+  DeleteVaultRequestParameter,
   GetNodeChildrenRequestParameter,
   GetNodeChildrenResponseParameter,
   GetNodeContentPayloadRequestParameter,
@@ -84,4 +86,12 @@ export const postAddNewRevision = (
       headers: { "Content-Type": "application/octet-stream" },
     },
   );
+};
+
+export const deleteNode = (params: DeleteNodeRequestParameter) => {
+  return api.delete("/api/vault/node", { data: params });
+};
+
+export const deleteVault = (params: DeleteVaultRequestParameter) => {
+  return api.delete("/api/vault", { data: params });
 };

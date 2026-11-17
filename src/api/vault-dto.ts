@@ -98,3 +98,11 @@ export interface PostAddNewRevisionRequestParameter {
 }
 
 export type PostAddNewRevisionResponseParameter = LatestNodeRevision;
+
+export interface DeleteNodeRequestParameter {
+  nodeId: string;
+}
+
+export interface DeleteVaultRequestParameter {
+  vaultId: string;
+}
