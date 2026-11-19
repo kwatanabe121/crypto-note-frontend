@@ -6,10 +6,14 @@ import {
   DialogContent,
   DialogTitle,
 } from "@mui/material";
+import sodium from "libsodium-wrappers";
 import { useSnackbar } from "notistack";
 import { useCallback } from "react";
+import { parse } from "uuid";
 import type { GetVaultResponse } from "@/api/vault-dto";
 import { useVault } from "@/contexts/vault-context";
+import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
+import { concatChunks } from "@/core/data/chunk";
 import { useVaultApi } from "@/hooks/api-hooks";
 
 interface DeleteVaultDialogProps {
@@ -27,7 +31,7 @@ export const DeleteVaultDialog = ({
 }: DeleteVaultDialogProps) => {
   const { enqueueSnackbar } = useSnackbar();
   const { vaultKeyDataMap } = useVault();
-  const { deleteVault } = useVaultApi();
+  const { deleteVault, postRequestChallenge } = useVaultApi();
 
   const vaultKeyData = vaultData
     ? vaultKeyDataMap.get(vaultData.currentVaultKeyId)
@@ -39,19 +43,46 @@ export const DeleteVaultDialog = ({
   }, [onClose, refresh]);
 
   const onConfirmDelete = useCallback(async () => {
-    if (!vaultData) {
+    if (!vaultData || !vaultKeyData) {
       return;
     }
 
     try {
-      await deleteVault({ vaultId: vaultData.id });
+      // 署名生成
+      await sodium.ready;
+      const { privateKey } = sodium.crypto_sign_seed_keypair(
+        new Uint8Array(vaultKeyData.signKeySeed),
+      );
+      const challenge = await postRequestChallenge({});
+      const message = concatChunks([
+        decodeBase64(challenge.data.challengeBase64),
+        parse(vaultData.id).buffer,
+      ]);
+      const sign = sodium.crypto_sign_detached(
+        new Uint8Array(message),
+        privateKey,
+      );
+
+      // 削除実行
+      await deleteVault({
+        vaultId: vaultData.id,
+        challengeId: challenge.data.challengeId,
+        signBase64: encodeBase64(new Uint8Array(sign).buffer),
+      });
       enqueueSnackbar({ message: "削除しました", variant: "success" });
     } catch {
       enqueueSnackbar({ message: "削除に失敗しました", variant: "error" });
     }
 
     handleClose();
-  }, [handleClose, deleteVault, enqueueSnackbar, vaultData]);
+  }, [
+    handleClose,
+    deleteVault,
+    postRequestChallenge,
+    enqueueSnackbar,
+    vaultData,
+    vaultKeyData,
+  ]);
 
   if (!vaultData) {
     return null;

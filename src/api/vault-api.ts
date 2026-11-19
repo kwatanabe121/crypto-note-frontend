@@ -19,6 +19,7 @@ import type {
   PostCreateNodeResponseParameter,
   PostCreateVaultRequestParameter,
   PostCreateVaultResponseParameter,
+  PostRequestChallengeResponseParameter,
 } from "./vault-dto";
 
 export const getVaultList = () => {
@@ -94,4 +95,10 @@ export const deleteNode = (params: DeleteNodeRequestParameter) => {
 
 export const deleteVault = (params: DeleteVaultRequestParameter) => {
   return api.delete("/api/vault", { data: params });
+};
+
+export const postRequestChallenge = () => {
+  return api.post<PostRequestChallengeResponseParameter>(
+    "/api/vault/request_challenge",
+  );
 };

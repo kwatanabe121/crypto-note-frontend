@@ -8,14 +8,18 @@ import {
   DialogTitle,
   Input,
 } from "@mui/material";
+import sodium from "libsodium-wrappers";
 import { useCallback } from "react";
 import { useForm } from "react-hook-form";
+import { parse } from "uuid";
 import z from "zod";
 import type { PostCreateNodeRequestParameter } from "@/api/vault-dto";
 import { FormItem } from "@/components/form-item";
 import { useLoading } from "@/contexts/loading-context";
 import { useVaultEncryption } from "@/contexts/vault-context";
-import { encodeBase64 } from "@/core/crypto/base64";
+import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
+import { hash } from "@/core/crypto/hash";
+import { concatChunks } from "@/core/data/chunk";
 import type { NodeMetadata } from "@/core/data/metadata";
 import type { NodeKind } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
@@ -58,7 +62,7 @@ export const CreateNodeDialog = ({
 
   const { encryptByVaultKey, chunkAndEncryptByVaultKey, vaultKeyData } =
     useVaultEncryption(vaultId);
-  const { postCreateNode } = useVaultApi();
+  const { postCreateNode, postRequestChallenge } = useVaultApi();
   const { withLoading } = useLoading();
 
   const handleClose = useCallback(() => {
@@ -75,6 +79,37 @@ export const CreateNodeDialog = ({
       );
       const metadataBase64 = encodeBase64(encMetadata);
 
+      // コンテンツ作成
+      const content =
+        kind === "file"
+          ? await chunkAndEncryptByVaultKey(new ArrayBuffer(0))
+          : undefined;
+
+      // 署名生成
+      await sodium.ready;
+      const { privateKey } = sodium.crypto_sign_seed_keypair(
+        new Uint8Array(vaultKeyData.signKeySeed),
+      );
+      const challenge = await postRequestChallenge({});
+      const message = concatChunks([
+        decodeBase64(challenge.data.challengeBase64),
+        parse(vaultId).buffer,
+        new TextEncoder().encode(kind).buffer,
+        nodeId ? parse(nodeId).buffer : new Uint8Array().buffer,
+        new TextEncoder().encode("metadata").buffer,
+        await hash(encMetadata),
+        content
+          ? concatChunks([
+              new TextEncoder().encode("content").buffer,
+              await hash(content),
+            ])
+          : new Uint8Array().buffer,
+      ]);
+      const sign = sodium.crypto_sign_detached(
+        new Uint8Array(message),
+        privateKey,
+      );
+
       // ノード作成API実行
       const request: PostCreateNodeRequestParameter = {
         json: {
@@ -83,11 +118,10 @@ export const CreateNodeDialog = ({
           vaultKeyId: vaultKeyData.vaultKeyId,
           parentId: nodeId ?? null,
           metadataBase64,
+          challengeId: challenge.data.challengeId,
+          signBase64: encodeBase64(new Uint8Array(sign).buffer),
         },
-        content:
-          kind === "file"
-            ? await chunkAndEncryptByVaultKey(new ArrayBuffer(0))
-            : undefined,
+        content,
       };
       await postCreateNode(request);
 

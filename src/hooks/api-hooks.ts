@@ -13,6 +13,7 @@ import {
   postAddNewRevision,
   postCreateNode,
   postCreateVault,
+  postRequestChallenge,
 } from "@/api/vault-api";
 import { useApiCallOrLogin } from "./auth-hooks";
 
@@ -86,6 +87,10 @@ export const useVaultApi = () => {
 
     deleteVault: useMemo(() => {
       return apiCallOrLogin(deleteVault);
+    }, [apiCallOrLogin]),
+
+    postRequestChallenge: useMemo(() => {
+      return apiCallOrLogin(postRequestChallenge);
     }, [apiCallOrLogin]),
   };
 };

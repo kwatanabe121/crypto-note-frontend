@@ -6,8 +6,13 @@ import {
   DialogContent,
   DialogTitle,
 } from "@mui/material";
+import sodium from "libsodium-wrappers";
 import { useSnackbar } from "notistack";
 import { useCallback } from "react";
+import { parse } from "uuid";
+import { useVault } from "@/contexts/vault-context";
+import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
+import { concatChunks } from "@/core/data/chunk";
 import type { NodeData } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
 
@@ -24,8 +29,13 @@ export const DeleteNodeDialog = ({
   onClose,
   refresh,
 }: DeleteNodeDialogProps) => {
-  const { deleteNode } = useVaultApi();
+  const { deleteNode, postRequestChallenge } = useVaultApi();
   const { enqueueSnackbar } = useSnackbar();
+  const { vaultKeyDataMap } = useVault();
+
+  const vaultKeyData = nodeData
+    ? vaultKeyDataMap.get(nodeData.vaultId)
+    : undefined;
 
   const handleClose = useCallback(() => {
     onClose();
@@ -33,19 +43,46 @@ export const DeleteNodeDialog = ({
   }, [onClose, refresh]);
 
   const onConfirmDelete = useCallback(async () => {
-    if (!nodeData) {
+    if (!nodeData || !vaultKeyData) {
       return;
     }
 
     try {
-      await deleteNode({ nodeId: nodeData.nodeId });
+      // 署名生成
+      await sodium.ready;
+      const { privateKey } = sodium.crypto_sign_seed_keypair(
+        new Uint8Array(vaultKeyData.signKeySeed),
+      );
+      const challenge = await postRequestChallenge({});
+      const message = concatChunks([
+        decodeBase64(challenge.data.challengeBase64),
+        parse(nodeData.nodeId).buffer,
+      ]);
+      const sign = sodium.crypto_sign_detached(
+        new Uint8Array(message),
+        privateKey,
+      );
+
+      // 削除実行
+      await deleteNode({
+        nodeId: nodeData.nodeId,
+        challengeId: challenge.data.challengeId,
+        signBase64: encodeBase64(new Uint8Array(sign).buffer),
+      });
       enqueueSnackbar({ message: "削除しました", variant: "success" });
     } catch {
       enqueueSnackbar({ message: "削除に失敗しました", variant: "error" });
     }
 
     handleClose();
-  }, [handleClose, deleteNode, enqueueSnackbar, nodeData]);
+  }, [
+    handleClose,
+    deleteNode,
+    postRequestChallenge,
+    vaultKeyData,
+    enqueueSnackbar,
+    nodeData,
+  ]);
 
   if (!nodeData) {
     return null;
