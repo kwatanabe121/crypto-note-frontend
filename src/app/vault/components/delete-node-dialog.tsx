@@ -10,6 +10,7 @@ import sodium from "libsodium-wrappers";
 import { useSnackbar } from "notistack";
 import { useCallback } from "react";
 import { parse } from "uuid";
+import { useLoading } from "@/contexts/loading-context";
 import { useVault } from "@/contexts/vault-context";
 import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
 import { concatChunks } from "@/core/data/chunk";
@@ -32,9 +33,10 @@ export const DeleteNodeDialog = ({
   const { deleteNode, postRequestChallenge } = useVaultApi();
   const { enqueueSnackbar } = useSnackbar();
   const { vaultKeyDataMap } = useVault();
+  const { withLoading } = useLoading();
 
   const vaultKeyData = nodeData
-    ? vaultKeyDataMap.get(nodeData.vaultId)
+    ? vaultKeyDataMap.get(nodeData.vaultKeyId)
     : undefined;
 
   const handleClose = useCallback(() => {
@@ -47,34 +49,36 @@ export const DeleteNodeDialog = ({
       return;
     }
 
-    try {
-      // 署名生成
-      await sodium.ready;
-      const { privateKey } = sodium.crypto_sign_seed_keypair(
-        new Uint8Array(vaultKeyData.signKeySeed),
-      );
-      const challenge = await postRequestChallenge({});
-      const message = concatChunks([
-        decodeBase64(challenge.data.challengeBase64),
-        parse(nodeData.nodeId).buffer,
-      ]);
-      const sign = sodium.crypto_sign_detached(
-        new Uint8Array(message),
-        privateKey,
-      );
+    await withLoading(async () => {
+      try {
+        // 署名生成
+        await sodium.ready;
+        const { privateKey } = sodium.crypto_sign_seed_keypair(
+          new Uint8Array(vaultKeyData.signKeySeed),
+        );
+        const challenge = await postRequestChallenge({});
+        const message = concatChunks([
+          decodeBase64(challenge.data.challengeBase64),
+          parse(nodeData.nodeId).buffer,
+        ]);
+        const sign = sodium.crypto_sign_detached(
+          new Uint8Array(message),
+          privateKey,
+        );
 
-      // 削除実行
-      await deleteNode({
-        nodeId: nodeData.nodeId,
-        challengeId: challenge.data.challengeId,
-        signBase64: encodeBase64(new Uint8Array(sign).buffer),
-      });
-      enqueueSnackbar({ message: "削除しました", variant: "success" });
-    } catch {
-      enqueueSnackbar({ message: "削除に失敗しました", variant: "error" });
-    }
+        // 削除実行
+        await deleteNode({
+          nodeId: nodeData.nodeId,
+          challengeId: challenge.data.challengeId,
+          signBase64: encodeBase64(new Uint8Array(sign).buffer),
+        });
+        enqueueSnackbar({ message: "削除しました", variant: "success" });
 
-    handleClose();
+        handleClose();
+      } catch {
+        enqueueSnackbar({ message: "削除に失敗しました", variant: "error" });
+      }
+    });
   }, [
     handleClose,
     deleteNode,
@@ -82,6 +86,7 @@ export const DeleteNodeDialog = ({
     vaultKeyData,
     enqueueSnackbar,
     nodeData,
+    withLoading,
   ]);
 
   if (!nodeData) {

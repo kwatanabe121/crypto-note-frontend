@@ -9,6 +9,7 @@ import {
   Input,
 } from "@mui/material";
 import sodium from "libsodium-wrappers";
+import { enqueueSnackbar } from "notistack";
 import { useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { parse } from "uuid";
@@ -72,62 +73,66 @@ export const CreateNodeDialog = ({
 
   const onClickCreate = async (data: CreateNodeSchemaType) => {
     await withLoading(async () => {
-      // メタデータ作成
-      const metadata: NodeMetadata = { name: data.name };
-      const encMetadata = await encryptByVaultKey(
-        new TextEncoder().encode(JSON.stringify(metadata)).buffer,
-      );
-      const metadataBase64 = encodeBase64(encMetadata);
+      try {
+        // メタデータ作成
+        const metadata: NodeMetadata = { name: data.name };
+        const encMetadata = await encryptByVaultKey(
+          new TextEncoder().encode(JSON.stringify(metadata)).buffer,
+        );
+        const metadataBase64 = encodeBase64(encMetadata);
 
-      // コンテンツ作成
-      const content =
-        kind === "file"
-          ? await chunkAndEncryptByVaultKey(new ArrayBuffer(0))
-          : undefined;
+        // コンテンツ作成
+        const content =
+          kind === "file"
+            ? await chunkAndEncryptByVaultKey(new ArrayBuffer(0))
+            : undefined;
 
-      // 署名生成
-      await sodium.ready;
-      const { privateKey } = sodium.crypto_sign_seed_keypair(
-        new Uint8Array(vaultKeyData.signKeySeed),
-      );
-      const challenge = await postRequestChallenge({});
-      const message = concatChunks([
-        decodeBase64(challenge.data.challengeBase64),
-        parse(vaultId).buffer,
-        new TextEncoder().encode(kind).buffer,
-        nodeId ? parse(nodeId).buffer : new Uint8Array().buffer,
-        new TextEncoder().encode("metadata").buffer,
-        await hash(encMetadata),
-        content
-          ? concatChunks([
-              new TextEncoder().encode("content").buffer,
-              await hash(content),
-            ])
-          : new Uint8Array().buffer,
-      ]);
-      const sign = sodium.crypto_sign_detached(
-        new Uint8Array(message),
-        privateKey,
-      );
+        // 署名生成
+        await sodium.ready;
+        const { privateKey } = sodium.crypto_sign_seed_keypair(
+          new Uint8Array(vaultKeyData.signKeySeed),
+        );
+        const challenge = await postRequestChallenge({});
+        const message = concatChunks([
+          decodeBase64(challenge.data.challengeBase64),
+          parse(vaultId).buffer,
+          new TextEncoder().encode(kind).buffer,
+          nodeId ? parse(nodeId).buffer : new Uint8Array().buffer,
+          new TextEncoder().encode("metadata").buffer,
+          await hash(encMetadata),
+          content
+            ? concatChunks([
+                new TextEncoder().encode("content").buffer,
+                await hash(content),
+              ])
+            : new Uint8Array().buffer,
+        ]);
+        const sign = sodium.crypto_sign_detached(
+          new Uint8Array(message),
+          privateKey,
+        );
 
-      // ノード作成API実行
-      const request: PostCreateNodeRequestParameter = {
-        json: {
-          vaultId,
-          kind,
-          vaultKeyId: vaultKeyData.vaultKeyId,
-          parentId: nodeId ?? null,
-          metadataBase64,
-          challengeId: challenge.data.challengeId,
-          signBase64: encodeBase64(new Uint8Array(sign).buffer),
-        },
-        content,
-      };
-      await postCreateNode(request);
+        // ノード作成API実行
+        const request: PostCreateNodeRequestParameter = {
+          json: {
+            vaultId,
+            kind,
+            vaultKeyId: vaultKeyData.vaultKeyId,
+            parentId: nodeId ?? null,
+            metadataBase64,
+            challengeId: challenge.data.challengeId,
+            signBase64: encodeBase64(new Uint8Array(sign).buffer),
+          },
+          content,
+        };
+        await postCreateNode(request);
 
-      // 画面更新とダイアログ閉
-      refresh();
-      handleClose();
+        // 画面更新とダイアログ閉
+        refresh();
+        handleClose();
+      } catch {
+        enqueueSnackbar({ message: "作成に失敗しました", variant: "error" });
+      }
     });
   };
 
