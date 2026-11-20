@@ -98,7 +98,12 @@ export const DeleteVaultDialog = ({
         <Box component="p">この操作は取り消せません。</Box>
       </DialogContent>
       <DialogActions>
-        <Button variant="contained" color="secondary" onClick={onConfirmDelete}>
+        <Button
+          variant="contained"
+          color="secondary"
+          onClick={onConfirmDelete}
+          disabled={!vaultData || !vaultKeyData}
+        >
           削除
         </Button>
         <Button onClick={handleClose} variant="outlined" color="inherit">
