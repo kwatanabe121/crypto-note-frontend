@@ -16,6 +16,10 @@ export type GetVaultListResponseParameter = GetVaultResponse[];
 
 export interface PostCreateVaultRequestParameter {
   vaultNameBase64: string;
+  signKeySeedWrapBase64: string;
+  signPublicKeyBase64: string;
+  challengeId: string;
+  signBase64: string;
   vaultKeyWrapBase64: string;
   wrapperUserMasterKeyId: string;
 }
@@ -58,6 +62,8 @@ export interface PostCreateNodeRequestJsonParameter {
   parentId: string | null;
   vaultKeyId: string;
   metadataBase64: string;
+  challengeId: string;
+  signBase64: string;
 }
 
 export interface PostCreateNodeRequestParameter {
@@ -90,6 +96,8 @@ export interface PostAddNewRevisionRequestJsonParameter {
   nodeId: string;
   vaultKeyId: string;
   metadataBase64?: string;
+  challengeId: string;
+  signBase64: string;
 }
 
 export interface PostAddNewRevisionRequestParameter {
@@ -101,8 +109,17 @@ export type PostAddNewRevisionResponseParameter = LatestNodeRevision;
 
 export interface DeleteNodeRequestParameter {
   nodeId: string;
+  challengeId: string;
+  signBase64: string;
 }
 
 export interface DeleteVaultRequestParameter {
   vaultId: string;
+  challengeId: string;
+  signBase64: string;
+}
+
+export interface PostRequestChallengeResponseParameter {
+  challengeId: string;
+  challengeBase64: string;
 }

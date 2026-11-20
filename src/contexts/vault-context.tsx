@@ -35,6 +35,7 @@ interface VaultKeyData {
   vaultKeyId: string;
   key: CryptoKey;
   vaultName: string;
+  signKeySeed: ArrayBuffer;
 }
 
 interface VaultContextType {
@@ -137,6 +138,10 @@ export const useGetVaultData = () => {
       const vaultNameBuffer = await decrypt(encVaultName, vaultKey);
       const vaultName = new TextDecoder().decode(vaultNameBuffer);
 
+      // 署名鍵シード取得
+      const signKeySeedWrap = decodeBase64(res.data.signKeySeedWrap);
+      const signKeySeed = await decrypt(signKeySeedWrap, vaultKey);
+
       // 保管庫鍵情報をセット
       setVaultKeyDataMap((prev) => {
         const newMap = new Map(prev);
@@ -144,6 +149,7 @@ export const useGetVaultData = () => {
           vaultKeyId: res.data.vaultKeyId,
           key: vaultKey,
           vaultName,
+          signKeySeed,
         });
         return newMap;
       });

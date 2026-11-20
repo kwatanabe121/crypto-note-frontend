@@ -84,6 +84,7 @@ export const concatChunks = (array: ArrayBuffer[]) => {
   const data = new Uint8Array(totalSize);
   let idx = 0;
   array.forEach((buf) => {
+    if (buf.byteLength === 0) return;
     data.set(new Uint8Array(buf), idx);
     idx += buf.byteLength;
   });

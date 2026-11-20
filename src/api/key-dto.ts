@@ -16,4 +16,5 @@ export interface GetVaultKeyResponseParameter {
   wrapperUserMasterKeyId: string;
   keyWrap: string;
   vaultName: string;
+  signKeySeedWrap: string;
 }

@@ -6,8 +6,14 @@ import {
   DialogContent,
   DialogTitle,
 } from "@mui/material";
+import sodium from "libsodium-wrappers";
 import { useSnackbar } from "notistack";
 import { useCallback } from "react";
+import { parse } from "uuid";
+import { useLoading } from "@/contexts/loading-context";
+import { useVault } from "@/contexts/vault-context";
+import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
+import { concatChunks } from "@/core/data/chunk";
 import type { NodeData } from "@/core/data/node";
 import { useVaultApi } from "@/hooks/api-hooks";
 
@@ -24,8 +30,14 @@ export const DeleteNodeDialog = ({
   onClose,
   refresh,
 }: DeleteNodeDialogProps) => {
-  const { deleteNode } = useVaultApi();
+  const { deleteNode, postRequestChallenge } = useVaultApi();
   const { enqueueSnackbar } = useSnackbar();
+  const { vaultKeyDataMap } = useVault();
+  const { withLoading } = useLoading();
+
+  const vaultKeyData = nodeData
+    ? vaultKeyDataMap.get(nodeData.vaultKeyId)
+    : undefined;
 
   const handleClose = useCallback(() => {
     onClose();
@@ -33,19 +45,49 @@ export const DeleteNodeDialog = ({
   }, [onClose, refresh]);
 
   const onConfirmDelete = useCallback(async () => {
-    if (!nodeData) {
+    if (!nodeData || !vaultKeyData) {
       return;
     }
 
-    try {
-      await deleteNode({ nodeId: nodeData.nodeId });
-      enqueueSnackbar({ message: "削除しました", variant: "success" });
-    } catch {
-      enqueueSnackbar({ message: "削除に失敗しました", variant: "error" });
-    }
+    await withLoading(async () => {
+      try {
+        // 署名生成
+        await sodium.ready;
+        const { privateKey } = sodium.crypto_sign_seed_keypair(
+          new Uint8Array(vaultKeyData.signKeySeed),
+        );
+        const challenge = await postRequestChallenge({});
+        const message = concatChunks([
+          decodeBase64(challenge.data.challengeBase64),
+          parse(nodeData.nodeId).buffer,
+        ]);
+        const sign = sodium.crypto_sign_detached(
+          new Uint8Array(message),
+          privateKey,
+        );
 
-    handleClose();
-  }, [handleClose, deleteNode, enqueueSnackbar, nodeData]);
+        // 削除実行
+        await deleteNode({
+          nodeId: nodeData.nodeId,
+          challengeId: challenge.data.challengeId,
+          signBase64: encodeBase64(new Uint8Array(sign).buffer),
+        });
+        enqueueSnackbar({ message: "削除しました", variant: "success" });
+
+        handleClose();
+      } catch {
+        enqueueSnackbar({ message: "削除に失敗しました", variant: "error" });
+      }
+    });
+  }, [
+    handleClose,
+    deleteNode,
+    postRequestChallenge,
+    vaultKeyData,
+    enqueueSnackbar,
+    nodeData,
+    withLoading,
+  ]);
 
   if (!nodeData) {
     return null;
@@ -61,7 +103,12 @@ export const DeleteNodeDialog = ({
         <Box component="p">この操作は取り消せません。</Box>
       </DialogContent>
       <DialogActions>
-        <Button variant="contained" color="secondary" onClick={onConfirmDelete}>
+        <Button
+          variant="contained"
+          color="secondary"
+          onClick={onConfirmDelete}
+          disabled={!nodeData || !vaultKeyData}
+        >
           削除
         </Button>
         <Button onClick={handleClose} variant="outlined" color="inherit">
