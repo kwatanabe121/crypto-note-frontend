@@ -1,78 +1,162 @@
-# React + TypeScript + Vite
+# minoboxフロントエンドリポジトリ
+本リポジトリは個人開発プロジェクトminoboxのフロントエンドSPA開発のためのリポジトリです。
+関連リポジトリは以下の通りです。
+- [バックエンド](https://github.com/kwatanabe121/crypto-note-backend)
+- フロントエンド (本リポジトリ)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## minobox概要
+minoboxはwebブラウザ上で動くE2EEメモアプリです。以下のような特徴があります。
 
-Currently, two official plugins are available:
+- **E2EE、ゼロ知識アーキテクチャ**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+  ゼロ知識アーキテクチャを採用しており、ユーザが作成した平文のメモデータは全てクライアント側で暗号化された上でサーバに送信、保存されるため、サーバ側は平文を知ることができません。暗号化鍵もクライアント側で別の鍵で暗号化(ラップ)した上でサーバに送信、保存されるため、サーバ側は生の鍵を知ることもできません。
 
-## React Compiler
+- **パスキー認証**
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+  ユーザ認証方式はパスキー認証のみです。パスキーは通常のユーザ認証に加え、暗号鍵生成にも使用されます。パスキーからの鍵の生成にはWebAuthn PRF拡張を利用します。
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
 
-## Expanding the ESLint configuration
+### 暗号鍵管理方式
+暗号鍵は他の暗号鍵によって暗号化(ラップ)され、サーバに保存されます。
+保管庫鍵はユーザマスター鍵によってラップされ、さらにユーザマスター鍵はパスキーから導出された鍵暗号化鍵(KEK)によってラップされます。
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+```mermaid
+flowchart LR
+    subgraph Client ["クライアント側"]
+        direction TB
+        PRF["WebAuthn PRF出力"] -->|導出| KEK["鍵暗号化鍵 (KEK)"]
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+        UMK["ユーザマスター鍵"] -->|暗号化| UMKW["ラップ済みユーザマスター鍵"]
+        KEK -.->|鍵として使用| UMKW
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+        VK["保管庫鍵"] -->|暗号化| VKW["ラップ済み保管庫鍵"]
+        UMK -.->|鍵として使用| VKW
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+        P["メモデータ"] -->|暗号化| E["暗号文"]
+        VK -.->|鍵として使用| E
+    end
 
+    subgraph Server ["サーバ側"]
+        S[("DB / S3")]
+    end
+
+    UMKW -->|送信・保存| S
+    VKW -->|送信・保存| S
+    E -->|送信・保存| S
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+鍵取得の流れは上記のラップの流れの逆順をたどります。
+ユーザログイン時にブラウザはパスキーのWebAuthn PRF出力から鍵暗号化鍵(KEK)を導出します。
+KEKでユーザマスター鍵をアンラップし、ユーザマスター鍵で保管庫鍵をアンラップすることで、生の鍵を取得します。
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+それぞれの鍵の役割は以下の通りです。
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- 保管庫鍵 (`vault_key`)
 
+  ユーザが作成したメモデータは「保管庫」という単位で管理され、それぞれの保管庫にはその中のデータを暗号化/復号するための保管庫鍵が紐づいています。保管庫鍵は、保管庫へのアクセス権を持つユーザのユーザマスター鍵でラップされ、ユーザごとにサーバに保存されます。
+
+  保管庫作成時に、後述する署名鍵とともにクライアント側で乱数によって生成されます。
+
+- ユーザマスター鍵 (`user_master_key`)
+
+  ユーザに紐づくマスターキーです。ユーザがアクセス権を持つ保管庫の鍵は、ユーザごとにそのユーザマスター鍵によってラップされてサーバに保存されます。
+
+  ユーザ作成時にクライアント側で乱数によって生成されます。
+
+- 鍵暗号化鍵 (key encryption key、`kek`、`passkey_key`)
+
+  ラップされたユーザマスター鍵をアンラップするための鍵です。ログイン時にWebAuthn PRF出力から導出され、一連の鍵のアンラップの起点となる鍵です。
+
+
+### 署名鍵の役割
+保管庫には、データを暗号化するための鍵とセットで署名鍵が存在します。
+保管庫を操作するAPIを呼び出すとき、クライアントは保管庫に紐づいた署名鍵で操作リクエストに署名をし、サーバはそれを公開鍵で検証してから操作を実行します。
+署名鍵のシード値は保管庫鍵でラップされてサーバに保存されます。署名公開鍵はそのままの状態でサーバに保存されます。
+
+```mermaid
+sequenceDiagram
+    Client ->> Client: メモデータの暗号化
+    Client ->> Server: チャレンジ発行要求
+    Server ->> Client: チャレンジ
+    Client ->> Client: {チャレンジ、暗号化メモデータのハッシュ}に対する署名作成
+    Client ->> Server: 暗号化メモデータ、署名
+    Server ->> Server: 署名検証、保存
 ```
+
+
+### 保管庫の構造
+保管庫内のデータはフォルダ管理されます。
+バックエンドのデータベース上では木構造で管理されます。
+木の各ノードはファイルまたはフォルダに対応していて、フォルダには子ノードを紐づけることができます。
+
+各ノードの中身はリビジョン管理されています。
+ファイルやフォルダの情報を書き換える際、ノードの情報は上書きされずに新しいリビジョンが追加されます。
+中身のデータはメタデータとコンテンツに分かれており、ファイル名などはメタデータ、メモデータの本体はコンテンツとして保存します。
+
+
+### 未実装の機能
+- 複数パスキーの登録
+- ユーザ間での保管庫共有機能
+- 鍵のローテーション機能
+
+
+
+## フロントエンド側の仕様
+### 使用技術
+- 言語: TypeScript
+- ライブラリ: React
+- ビルドツール: Vite
+
+### 暗号・署名アルゴリズム
+- 暗号化鍵: AES-GCM
+- 署名鍵: Ed25519
+
+### 暗号データの構造
+平文を1MiBごとのチャンクデータに分け、それぞれをそのヘッダ情報とともに暗号化し、以下のバイト構造にしてシリアライズします。
+versionは今のところ0で固定値です。
+ここでのチャンク数はヘッダチャンクを含みます。
+マルチバイトの整数のバイト配列はすべてビッグエンディアンです。
+
+```mermaid
+block
+  columns 8
+  Version["version(8bit)"] ChunkNum["チャンク数(64bit unsigned int)"]:4 space:3
+  HeaderChunkSize["ヘッダチャンクサイズ(64bit unsigned int)"]:4 HeaderChunk["暗号化済ヘッダチャンク"]:4
+  Chunk0Size["データチャンク0サイズ(64bit unsigned int)"]:4 Chunk0["暗号化済データチャンク0"]:4
+  Chunk1Size["データチャンク1サイズ(64bit unsigned int)"]:4 Chunk1["暗号化済データチャンク1"]:4
+  ...
+```
+
+暗号化される前のヘッダチャンクは以下のようなjsonです。
+ここでのチャンク数はヘッダチャンクを除いたデータチャンクのみの数です。
+`dataId`は32バイト(256bit)のバイナリデータで、一連のチャンク同士が同じデータを構成するチャンクであることを示す識別子です。
+
+```ts
+{
+  version: number,
+  chunkNum: number,
+  dataIdBase64: string,
+}
+```
+
+暗号化される前のチャンクのデータ構造は以下の通りです。
+復号の際はヘッダチャンクの`dataId`とチャンクの`dataId`を照合し、不一致の場合はデータ不整合としてエラーになります。
+
+```mermaid
+block
+  columns 5
+  DataId["データid (256bit)"]:4 ChunkNum["チャンク番号(64bit unsigned int)"]:1
+  Payload["データペイロード"]:5
+```
+
+
+### ローカル開発環境
+#### フロントエンドサーバ起動方法
+1. VSCodeのDevContainer拡張機能で`Open in Container`を実行
+1. `pnpm install`実行
+1. [バックエンドリポジトリ](https://github.com/kwatanabe121/crypto-note-backend)をクローンしてREADME.mdに従いAPIサーバを起動
+1. `pnpm dev`でフロントエンドサーバを起動
+1. ブラウザにて http://localhost:5173 にアクセス
+
+#### ユーザ登録方法
+[バックエンドリポジトリ](https://github.com/kwatanabe121/crypto-note-backend)のREADME.mdを参照
