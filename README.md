@@ -93,8 +93,6 @@ sequenceDiagram
 ファイルやフォルダの情報を書き換える際、ノードの情報は上書きされずに新しいリビジョンが追加されます。
 中身のデータはメタデータとコンテンツに分かれており、ファイル名などはメタデータ、メモデータの本体はコンテンツとして保存します。
 
-メモデータの暗号化方式や暗号データの形式等は[フロントエンド側](https://github.com/kwatanabe121/crypto-note-frontend)で規定します。
-
 
 ### 未実装の機能
 - 複数パスキーの登録
@@ -105,7 +103,7 @@ sequenceDiagram
 
 ## フロントエンド側の仕様
 ### 使用技術
-- 言語: Typescript
+- 言語: TypeScript
 - ライブラリ: React
 - ビルドツール: Vite
 
@@ -114,28 +112,30 @@ sequenceDiagram
 - 署名鍵: Ed25519
 
 ### 暗号データの構造
-平文を1MBごとのチャンクデータに分け、それぞれをそのヘッダ情報とともに暗号化し、以下のバイト構造にしてシリアライズします。
+平文を1MiBごとのチャンクデータに分け、それぞれをそのヘッダ情報とともに暗号化し、以下のバイト構造にしてシリアライズします。
 versionは今のところ0で固定値です。
+ここでのチャンク数はヘッダチャンクを含みます。
 マルチバイトの整数のバイト配列はすべてビッグエンディアンです。
 
 ```mermaid
 block
   columns 8
-  Version["version(8bit)"] ChunkNum["チャンク数(64bit usigned int)"]:4 space:3
+  Version["version(8bit)"] ChunkNum["チャンク数(64bit unsigned int)"]:4 space:3
   HeaderChunkSize["ヘッダチャンクサイズ(64bit unsigned int)"]:4 HeaderChunk["暗号化済ヘッダチャンク"]:4
-  Chunk0Size["チャンク0サイズ(64bit unsigned int)"]:4 Chunk0["暗号化済チャンク0"]:4
-  Chunk1Size["チャンク1サイズ(64bit unsigned int)"]:4 Chunk1["暗号化済チャンク1"]:4
+  Chunk0Size["データチャンク0サイズ(64bit unsigned int)"]:4 Chunk0["暗号化済データチャンク0"]:4
+  Chunk1Size["データチャンク1サイズ(64bit unsigned int)"]:4 Chunk1["暗号化済データチャンク1"]:4
   ...
 ```
 
 暗号化される前のヘッダチャンクは以下のようなjsonです。
+ここでのチャンク数はヘッダチャンクを除いたデータチャンクのみの数です。
 `dataId`は32バイト(256bit)のバイナリデータで、一連のチャンク同士が同じデータを構成するチャンクであることを示す識別子です。
 
-```json
+```ts
 {
-  "version": number,
-  "chunkNum": number,
-  "dataIdBase64": string,
+  version: number,
+  chunkNum: number,
+  dataIdBase64: string,
 }
 ```
 
@@ -152,6 +152,8 @@ block
 
 ### ローカル開発環境
 #### フロントエンドサーバ起動方法
+1. VSCodeのDevContainer拡張機能で`Open in Container`を実行
+1. `pnpm install`実行
 1. [バックエンドリポジトリ](https://github.com/kwatanabe121/crypto-note-backend)をクローンしてREADME.mdに従いAPIサーバを起動
 1. `pnpm dev`でフロントエンドサーバを起動
 1. ブラウザにて http://localhost:5173 にアクセス
