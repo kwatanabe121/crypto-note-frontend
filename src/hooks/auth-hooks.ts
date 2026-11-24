@@ -1,9 +1,12 @@
-import { useCallback } from "react";
-import { useNavigate } from "react-router";
+import axios, { HttpStatusCode } from "axios";
+import { useCallback, useRef } from "react";
 import { postFinishLogin, postStartLogin } from "@/api/authentication-api";
-import { getSession } from "@/api/session-api";
+import { deleteSession, getSession } from "@/api/session-api";
 import { useAuth } from "@/contexts/auth-context";
-import { decodeBase64 } from "@/utility/base64";
+import { useKey } from "@/contexts/key-context";
+import { useVault } from "@/contexts/vault-context";
+import { decodeBase64 } from "@/core/crypto/base64";
+import { useWebAuthnOption } from "./key-hooks";
 
 export const useGetSession = () => {
   const { setAuthData } = useAuth();
@@ -20,26 +23,33 @@ export const useGetSession = () => {
 };
 
 export const useLogin = () => {
-  const navigate = useNavigate();
-  const { loginEmail } = useAuth();
   const { getAndSetSession } = useGetSession();
+  const { addPrfExtension, deletePrfExtension, deriveAndSetPasskeyKey } =
+    useWebAuthnOption();
+  const { logout } = useLogout();
+  const isLoggingIn = useRef(false);
 
-  const login = useCallback(
-    async (providedLoginEmail?: string) => {
-      const email = providedLoginEmail ?? loginEmail;
+  const login = useCallback(async () => {
+    if (isLoggingIn.current) {
+      return;
+    }
 
-      // ログイン処理が初の場合はログイン画面に遷移
-      if (email === null) {
-        navigate("/auth/login");
-        return;
-      }
+    isLoggingIn.current = true;
 
+    try {
+      await logout();
+    } catch {}
+
+    try {
       // チャレンジ発行
-      const res = await postStartLogin({ email });
-      const option = {
-        publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(
+      const res = await postStartLogin();
+      const publicKey = addPrfExtension(
+        PublicKeyCredential.parseRequestOptionsFromJSON(
           res.data.requestChallengeResponse.publicKey,
         ),
+      );
+      const option = {
+        publicKey,
         mediation: res.data.requestChallengeResponse.mediation,
       };
 
@@ -49,14 +59,74 @@ export const useLogin = () => {
         return;
       }
 
+      // prf結果を削除
+      const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
+
       // 署名検証
-      await postFinishLogin({ token: res.data.token, reg: cred.toJSON() });
+      await postFinishLogin({ token: res.data.token, reg });
+
+      // prfからパスキー鍵を導出して登録
+      await deriveAndSetPasskeyKey(prf, credId);
 
       // セッション情報を認証contextに設定
       await getAndSetSession();
-    },
-    [loginEmail, navigate, getAndSetSession],
-  );
+    } finally {
+      isLoggingIn.current = false;
+    }
+  }, [
+    getAndSetSession,
+    addPrfExtension,
+    deletePrfExtension,
+    deriveAndSetPasskeyKey,
+    logout,
+  ]);
 
   return { login };
+};
+
+export const useLogout = () => {
+  const { clearAuthData } = useAuth();
+  const { clearKey } = useKey();
+  const { clearVault } = useVault();
+
+  const logout = useCallback(async () => {
+    clearAuthData();
+    clearKey();
+    clearVault();
+
+    await deleteSession();
+  }, [clearAuthData, clearKey, clearVault]);
+
+  return { logout };
+};
+
+/**
+ * api呼び出しで認証エラーだった場合に、ログイン実行してapi再呼び出しを行うラッパー関数を提供する
+ */
+export const useApiCallOrLogin = () => {
+  const { login } = useLogin();
+
+  const apiCallOrLogin = useCallback(
+    <Req, Res>(apiCall: (param: Req) => Promise<Res>) => {
+      return async (req: Req) => {
+        try {
+          return await apiCall(req);
+        } catch (error) {
+          if (
+            axios.isAxiosError(error) &&
+            error.response?.status === HttpStatusCode.Unauthorized
+          ) {
+            // ログイン後にapiCallを再実行
+            await login();
+            return await apiCall(req);
+          }
+
+          throw error;
+        }
+      };
+    },
+    [login],
+  );
+
+  return { apiCallOrLogin };
 };

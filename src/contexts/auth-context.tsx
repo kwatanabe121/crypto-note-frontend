@@ -1,4 +1,17 @@
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { useSnackbar } from "notistack";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { useNavigate } from "react-router";
+import { decodeBase64, encodeBase64 } from "@/core/crypto/base64";
+import { useKeyApi } from "@/hooks/api-hooks";
+import { useLogin } from "@/hooks/auth-hooks";
+import { useKey, usePasskeyEncryption } from "./key-context";
+import { useLoading } from "./loading-context";
 
 interface AuthData {
   userId: string;
@@ -9,22 +22,20 @@ interface AuthData {
 interface AuthContextType {
   authData: AuthData | null;
   setAuthData: (authData: AuthData | null) => void;
-
-  loginEmail: string | null;
-  setLoginEmail: (loginEmail: string | null) => void;
+  clearAuthData: () => void;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const [authData, setAuthData] = useState<AuthData | null>(null);
-  const [loginEmail, setLoginEmail] = useState<string | null>(null);
 
   const value: AuthContextType = {
     authData,
     setAuthData,
-    loginEmail,
-    setLoginEmail,
+    clearAuthData: () => {
+      setAuthData(null);
+    },
   };
 
   return <AuthContext value={value}>{children}</AuthContext>;
@@ -41,9 +52,77 @@ export const useAuth = () => {
 };
 
 export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
-  const context = useContext(AuthContext);
+  const navigate = useNavigate();
+  const { authData } = useAuth();
+  const { login } = useLogin();
+  const { getUserMasterKeyWrap } = useKeyApi();
+  const { passkeyKey, userMasterKey, setUserMasterKey } = useKey();
+  const { decryptByPasskeyKey } = usePasskeyEncryption();
+  const { withLoading } = useLoading();
+  const { enqueueSnackbar } = useSnackbar();
 
-  if (context === null) {
+  // 認証情報、パスキー導出鍵がない場合はログイン処理が必要
+  const needLogin = authData === null || passkeyKey === null;
+
+  useEffect(() => {
+    if (needLogin) {
+      withLoading(async () => {
+        try {
+          await login();
+        } catch {
+          enqueueSnackbar({
+            message: "ログインに失敗しました",
+            variant: "error",
+          });
+          navigate("/");
+        }
+      });
+    }
+  }, [login, needLogin, withLoading, navigate, enqueueSnackbar]);
+
+  useEffect(() => {
+    if (userMasterKey === null && passkeyKey !== null) {
+      withLoading(async () => {
+        try {
+          // ユーザマスターキー取得API実行
+          const passkeyCredId = encodeBase64(passkeyKey.passkeyCredId);
+          const res = await getUserMasterKeyWrap({ passkeyCredId });
+
+          // パスキー鍵で復号しコンテキストに登録
+          const userMasterKeyWrap = decodeBase64(res.data.keyWrap);
+          const userMasterKeyRaw = await decryptByPasskeyKey(userMasterKeyWrap);
+          const userMasterKey = await crypto.subtle.importKey(
+            "raw",
+            userMasterKeyRaw,
+            "AES-GCM",
+            false,
+            ["encrypt", "decrypt"],
+          );
+          setUserMasterKey({
+            key: userMasterKey,
+            userMasterKeyId: res.data.userMasterKeyId,
+          });
+        } catch {
+          enqueueSnackbar({
+            message: "ユーザマスター鍵の取得に失敗しました",
+            variant: "error",
+          });
+          navigate("/");
+        }
+      });
+    }
+  }, [
+    passkeyKey,
+    userMasterKey,
+    setUserMasterKey,
+    decryptByPasskeyKey,
+    getUserMasterKeyWrap,
+    withLoading,
+    enqueueSnackbar,
+    navigate,
+  ]);
+
+  if (needLogin || userMasterKey === null) {
     return null;
   }
 

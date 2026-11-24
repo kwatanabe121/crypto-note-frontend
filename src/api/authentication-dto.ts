@@ -13,8 +13,10 @@ export interface GetSignupEmailResponseParameter {
 export interface PostVerifyEmailRequestParameter {
   token: string;
   email: string;
-  userName: string;
-  displayName: string;
+}
+
+export interface PostVerifyEmailResponseParameter {
+  publicKey: PublicKeyCredentialCreationOptionsJSON;
 }
 
 export interface PostSignupCompleteReqestParamter {
@@ -22,10 +24,6 @@ export interface PostSignupCompleteReqestParamter {
   reg: RegistrationResponseJSON | AuthenticationResponseJSON;
   encryptedPasskeyName: string;
   keyWrap: string;
-}
-
-export interface PostStartLoginRequestParameter {
-  email: string;
 }
 
 export interface PostStartLoginResponseParameter {
