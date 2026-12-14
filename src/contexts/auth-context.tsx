@@ -2,8 +2,10 @@ import { useSnackbar } from "notistack";
 import {
   createContext,
   type ReactNode,
+  type RefObject,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { useNavigate } from "react-router";
@@ -23,12 +25,14 @@ interface AuthContextType {
   authData: AuthData | null;
   setAuthData: (authData: AuthData | null) => void;
   clearAuthData: () => void;
+  isLoggingIn: RefObject<boolean>;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const [authData, setAuthData] = useState<AuthData | null>(null);
+  const isLoggingIn = useRef(false);
 
   const value: AuthContextType = {
     authData,
@@ -36,6 +40,7 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
     clearAuthData: () => {
       setAuthData(null);
     },
+    isLoggingIn,
   };
 
   return <AuthContext value={value}>{children}</AuthContext>;

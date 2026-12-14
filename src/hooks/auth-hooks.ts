@@ -1,5 +1,5 @@
 import axios, { HttpStatusCode } from "axios";
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 import { postFinishLogin, postStartLogin } from "@/api/authentication-api";
 import { deleteSession, getSession } from "@/api/session-api";
 import { useAuth } from "@/contexts/auth-context";
@@ -27,7 +27,7 @@ export const useLogin = () => {
   const { addPrfExtension, deletePrfExtension, deriveAndSetPasskeyKey } =
     useWebAuthnOption();
   const { logout } = useLogout();
-  const isLoggingIn = useRef(false);
+  const { isLoggingIn } = useAuth();
 
   const login = useCallback(async () => {
     if (isLoggingIn.current) {
@@ -79,6 +79,7 @@ export const useLogin = () => {
     deletePrfExtension,
     deriveAndSetPasskeyKey,
     logout,
+    isLoggingIn,
   ]);
 
   return { login };
