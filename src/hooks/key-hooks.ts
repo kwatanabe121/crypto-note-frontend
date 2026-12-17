@@ -70,6 +70,8 @@ export const useWebAuthnOption = () => {
         ["encrypt", "decrypt"],
       );
       setPasskeyKey({ key: passkeyKey, passkeyCredId: credId });
+
+      return passkeyKey;
     },
     [setPasskeyKey],
   );

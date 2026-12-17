@@ -10,9 +10,9 @@ import {
   postVerifyEmail,
 } from "@/api/authentication-api";
 import { FormItem } from "@/components/form-item";
-import { usePasskeyEncryption } from "@/contexts/key-context";
 import { useLoading } from "@/contexts/loading-context";
 import { encodeBase64 } from "@/core/crypto/base64";
+import { encrypt } from "@/core/crypto/encryption";
 import { useGetSession } from "@/hooks/auth-hooks";
 import { useWebAuthnOption } from "@/hooks/key-hooks";
 import type { SignupNotificationPageState } from "./signup-notification-page";
@@ -29,7 +29,6 @@ export const SignupFormPage = () => {
   const [searchParams] = useSearchParams();
   const { addPrfExtension, deletePrfExtension, deriveAndSetPasskeyKey } =
     useWebAuthnOption();
-  const { encryptByPasskeyKey } = usePasskeyEncryption();
   const { withLoading } = useLoading();
   const { getAndSetSession } = useGetSession();
 
@@ -87,17 +86,17 @@ export const SignupFormPage = () => {
       const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
 
       // パスキー鍵登録
-      await deriveAndSetPasskeyKey(prf, credId);
+      const passkeyKey = await deriveAndSetPasskeyKey(prf, credId);
 
       // 新規ユーザマスターキー作成
       const userMasterKey = crypto.getRandomValues(new Uint8Array(32)).buffer;
-      const keyWrap = await encryptByPasskeyKey(userMasterKey);
+      const keyWrap = await encrypt(userMasterKey, passkeyKey);
       const keyWrapBase64 = encodeBase64(keyWrap);
 
       // パスキー名
       const passkeyName = new TextEncoder().encode("passkey name").buffer;
       const encryptedPasskeyNameBase64 = encodeBase64(
-        await encryptByPasskeyKey(passkeyName),
+        await encrypt(passkeyName, passkeyKey),
       );
 
       // サインアップ完了処理

@@ -100,7 +100,7 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
             "raw",
             userMasterKeyRaw,
             "AES-GCM",
-            false,
+            true,
             ["encrypt", "decrypt"],
           );
           setUserMasterKey({

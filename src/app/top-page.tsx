@@ -52,6 +52,9 @@ export const TopPage = () => {
       <li>
         <Link to="/vault">保管庫トップ</Link>
       </li>
+      <li>
+        <Link to="/user-setting">ユーザ設定</Link>
+      </li>
     </ul>
   );
 };
