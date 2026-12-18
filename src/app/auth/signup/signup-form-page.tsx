@@ -89,14 +89,23 @@ export const SignupFormPage = () => {
       const passkeyKey = await deriveAndSetPasskeyKey(prf, credId);
 
       // 新規ユーザマスターキー作成
-      const userMasterKey = crypto.getRandomValues(new Uint8Array(32)).buffer;
-      const keyWrap = await encrypt(userMasterKey, passkeyKey);
+      const userMasterKeyRaw = crypto.getRandomValues(
+        new Uint8Array(32),
+      ).buffer;
+      const keyWrap = await encrypt(userMasterKeyRaw, passkeyKey);
       const keyWrapBase64 = encodeBase64(keyWrap);
+      const userMasterKey = await crypto.subtle.importKey(
+        "raw",
+        userMasterKeyRaw,
+        "AES-GCM",
+        false,
+        ["encrypt", "decrypt"],
+      );
 
       // パスキー名
       const passkeyName = new TextEncoder().encode("passkey name").buffer;
       const encryptedPasskeyNameBase64 = encodeBase64(
-        await encrypt(passkeyName, passkeyKey),
+        await encrypt(passkeyName, userMasterKey),
       );
 
       // サインアップ完了処理

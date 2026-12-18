@@ -50,7 +50,7 @@ export const PasskeySetting = () => {
         // パスキー名
         const passkeyName = new TextEncoder().encode("passkey name").buffer;
         const encryptedPasskeyNameBase64 = encodeBase64(
-          await encrypt(passkeyName, passkeyKey),
+          await encrypt(passkeyName, userMasterKey.key),
         );
 
         // パスキーをバックエンドに登録
