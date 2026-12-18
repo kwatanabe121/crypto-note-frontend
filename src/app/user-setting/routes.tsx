@@ -1,5 +1,5 @@
 import type { RouteObject } from "react-router";
-import { PasskeySetting } from "./passkey-registration";
+import { PasskeySetting } from "./passkey-setting";
 import { UserSetting } from "./user-setting";
 
 export const userSettingRouter: RouteObject[] = [

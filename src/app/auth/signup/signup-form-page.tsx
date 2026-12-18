@@ -18,8 +18,11 @@ import { useWebAuthnOption } from "@/hooks/key-hooks";
 import type { SignupNotificationPageState } from "./signup-notification-page";
 
 const signupFormSchema = z.object({
-  token: z.string(),
   email: z.email("メールアドレスを取得できませんでした"),
+  passkeyName: z
+    .string()
+    .min(1, "パスキー名を入力してください")
+    .max(255, "255文字以内で入力してください"),
 });
 
 type SignupFormSchemaType = z.infer<typeof signupFormSchema>;
@@ -52,7 +55,6 @@ export const SignupFormPage = () => {
     }
 
     withLoading(async () => {
-      setValue("token", token);
       try {
         const res = await getSignupEmail({ token });
         setValue("email", res.data.email);
@@ -71,7 +73,7 @@ export const SignupFormPage = () => {
 
     await withLoading(async () => {
       // パスキー作成リクエスト
-      const res = await postVerifyEmail(data);
+      const res = await postVerifyEmail({ token, email: data.email });
       const option = {
         publicKey: addPrfExtension(
           PublicKeyCredential.parseCreationOptionsFromJSON(res.data.publicKey),
@@ -103,7 +105,7 @@ export const SignupFormPage = () => {
       );
 
       // パスキー名
-      const passkeyName = new TextEncoder().encode("passkey name").buffer;
+      const passkeyName = new TextEncoder().encode(data.passkeyName).buffer;
       const encryptedPasskeyNameBase64 = encodeBase64(
         await encrypt(passkeyName, userMasterKey),
       );
