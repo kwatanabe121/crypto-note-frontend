@@ -59,6 +59,7 @@ export const PasskeySetting = () => {
 
   const {
     handleSubmit,
+    setValue,
     register,
     formState: { errors },
   } = useForm({
@@ -71,7 +72,8 @@ export const PasskeySetting = () => {
 
   const onClose = useCallback(() => {
     setPhase({ type: "start" });
-  }, []);
+    setValue("name", "");
+  }, [setValue]);
 
   const onClick = useCallback(async () => {
     const res = await postStartPasskeyRegistration({});
