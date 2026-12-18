@@ -10,16 +10,19 @@ import {
   postVerifyEmail,
 } from "@/api/authentication-api";
 import { FormItem } from "@/components/form-item";
-import { usePasskeyEncryption } from "@/contexts/key-context";
 import { useLoading } from "@/contexts/loading-context";
 import { encodeBase64 } from "@/core/crypto/base64";
+import { encrypt } from "@/core/crypto/encryption";
 import { useGetSession } from "@/hooks/auth-hooks";
 import { useWebAuthnOption } from "@/hooks/key-hooks";
 import type { SignupNotificationPageState } from "./signup-notification-page";
 
 const signupFormSchema = z.object({
-  token: z.string(),
   email: z.email("メールアドレスを取得できませんでした"),
+  passkeyName: z
+    .string()
+    .min(1, "パスキー名を入力してください")
+    .max(255, "255文字以内で入力してください"),
 });
 
 type SignupFormSchemaType = z.infer<typeof signupFormSchema>;
@@ -29,7 +32,6 @@ export const SignupFormPage = () => {
   const [searchParams] = useSearchParams();
   const { addPrfExtension, deletePrfExtension, deriveAndSetPasskeyKey } =
     useWebAuthnOption();
-  const { encryptByPasskeyKey } = usePasskeyEncryption();
   const { withLoading } = useLoading();
   const { getAndSetSession } = useGetSession();
 
@@ -53,7 +55,6 @@ export const SignupFormPage = () => {
     }
 
     withLoading(async () => {
-      setValue("token", token);
       try {
         const res = await getSignupEmail({ token });
         setValue("email", res.data.email);
@@ -72,7 +73,7 @@ export const SignupFormPage = () => {
 
     await withLoading(async () => {
       // パスキー作成リクエスト
-      const res = await postVerifyEmail(data);
+      const res = await postVerifyEmail({ token, email: data.email });
       const option = {
         publicKey: addPrfExtension(
           PublicKeyCredential.parseCreationOptionsFromJSON(res.data.publicKey),
@@ -87,17 +88,26 @@ export const SignupFormPage = () => {
       const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
 
       // パスキー鍵登録
-      await deriveAndSetPasskeyKey(prf, credId);
+      const passkeyKey = await deriveAndSetPasskeyKey(prf, credId);
 
       // 新規ユーザマスターキー作成
-      const userMasterKey = crypto.getRandomValues(new Uint8Array(32)).buffer;
-      const keyWrap = await encryptByPasskeyKey(userMasterKey);
+      const userMasterKeyRaw = crypto.getRandomValues(
+        new Uint8Array(32),
+      ).buffer;
+      const keyWrap = await encrypt(userMasterKeyRaw, passkeyKey);
       const keyWrapBase64 = encodeBase64(keyWrap);
+      const userMasterKey = await crypto.subtle.importKey(
+        "raw",
+        userMasterKeyRaw,
+        "AES-GCM",
+        false,
+        ["encrypt", "decrypt"],
+      );
 
       // パスキー名
-      const passkeyName = new TextEncoder().encode("passkey name").buffer;
+      const passkeyName = new TextEncoder().encode(data.passkeyName).buffer;
       const encryptedPasskeyNameBase64 = encodeBase64(
-        await encryptByPasskeyKey(passkeyName),
+        await encrypt(passkeyName, userMasterKey),
       );
 
       // サインアップ完了処理
@@ -137,6 +147,19 @@ export const SignupFormPage = () => {
           type="email"
           {...register("email")}
           disabled
+          className="w-full"
+        />
+      </FormItem>
+
+      <FormItem
+        name="passkeyName"
+        label="パスキー名"
+        errorState={errors.passkeyName}
+        className="m-2"
+      >
+        <Input
+          id="passkeyName"
+          {...register("passkeyName")}
           className="w-full"
         />
       </FormItem>
