@@ -1,10 +1,18 @@
 export interface PostStartPasskeyRegistrationResponseParameter {
   token: string;
-  creationChallengeResponse: {
+  requestChallengeResponse: {
     publicKey: PublicKeyCredentialCreationOptionsJSON;
   };
 }
 
+export interface PostAuthenticatePasskeyRegistrationRequestParameter {
+  token: string;
+  reg: AuthenticationResponseJSON;
+}
+
+export interface PostAuthenticatePasskeyRegistrationResponseParameter {
+  publicKey: PublicKeyCredentialCreationOptionsJSON;
+}
 export interface PostFinishPasskeyRegistrationRequestParameter {
   token: string;
   reg: RegistrationResponseJSON;

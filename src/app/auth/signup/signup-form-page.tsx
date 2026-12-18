@@ -151,6 +151,19 @@ export const SignupFormPage = () => {
         />
       </FormItem>
 
+      <FormItem
+        name="passkeyName"
+        label="パスキー名"
+        errorState={errors.passkeyName}
+        className="m-2"
+      >
+        <Input
+          id="passkeyName"
+          {...register("passkeyName")}
+          className="w-full"
+        />
+      </FormItem>
+
       <Box className="my-5 mx-auto w-60">
         <Button type="submit" variant="contained" className="w-full">
           パスキー作成

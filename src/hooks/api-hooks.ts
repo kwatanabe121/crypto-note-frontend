@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { getUserMasterKeyWrap, getVaultKeyWrap } from "@/api/key-api";
 import { getSession } from "@/api/session-api";
 import {
+  postAuthenticatePasskeyRegistration,
   postFinishPasskeyRegistration,
   postStartPasskeyRegistration,
 } from "@/api/user-setting-api";
@@ -51,6 +52,10 @@ export const useUserSettingApi = () => {
   return {
     postStartPasskeyRegistration: useMemo(() => {
       return apiCallOrLogin(postStartPasskeyRegistration);
+    }, [apiCallOrLogin]),
+
+    postAuthenticatePasskeyRegistration: useMemo(() => {
+      return apiCallOrLogin(postAuthenticatePasskeyRegistration);
     }, [apiCallOrLogin]),
 
     postFinishPasskeyRegistration: useMemo(() => {
