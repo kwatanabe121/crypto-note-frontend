@@ -76,9 +76,16 @@ export const PasskeySetting = () => {
   }, [setValue]);
 
   const onClick = useCallback(async () => {
-    const res = await postStartPasskeyRegistration({});
-    setPhase({ type: "authenticate", state: res.data });
-  }, [postStartPasskeyRegistration]);
+    try {
+      const res = await postStartPasskeyRegistration({});
+      setPhase({ type: "authenticate", state: res.data });
+    } catch {
+      enqueueSnackbar({
+        message: "パスキーの登録に失敗しました",
+        variant: "error",
+      });
+    }
+  }, [postStartPasskeyRegistration, enqueueSnackbar]);
 
   const onAuthenticate = useCallback(
     (state: PostStartPasskeyRegistrationResponseParameter) => async () => {
