@@ -142,7 +142,11 @@ export const PasskeySetting = () => {
             if (!(cred instanceof PublicKeyCredential)) return;
 
             // prf結果抽出とPasskeyKey登録
-            const [prf, credId, reg] = await deletePrfExtension(cred.toJSON());
+            const registration = cred.toJSON();
+            if (!registration.clientExtensionResults.prf?.results) {
+              throw Error("パスキー鍵の取得に失敗しました");
+            }
+            const [prf, credId, reg] = await deletePrfExtension(registration);
             const passkeyKey = await deriveAndSetPasskeyKey(prf, credId);
 
             // ユーザマスターキーのラップ
