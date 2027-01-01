@@ -79,7 +79,7 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
             message: "ログインに失敗しました",
             variant: "error",
           });
-          navigate("/");
+          navigate("/authentication-failed");
         }
       });
     }
@@ -112,7 +112,7 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
             message: "ユーザマスター鍵の取得に失敗しました",
             variant: "error",
           });
-          navigate("/");
+          navigate("/authentication-failed");
         }
       });
     }

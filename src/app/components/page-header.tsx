@@ -2,6 +2,7 @@ import MenuIcon from "@mui/icons-material/Menu";
 import {
   Box,
   Button,
+  Divider,
   Drawer,
   List,
   ListItem,
@@ -9,8 +10,11 @@ import {
   ListItemText,
   Typography,
 } from "@mui/material";
+import { useSnackbar } from "notistack";
 import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
+import { useLoading } from "@/contexts/loading-context";
+import { useLogout } from "@/hooks/auth-hooks";
 
 interface PageHeaderProps {
   children: ReactNode;
@@ -18,7 +22,12 @@ interface PageHeaderProps {
 
 export const PageHeader = ({ children }: PageHeaderProps) => {
   const navigate = useNavigate();
+
+  const { logout } = useLogout();
+
   const [openDrawer, setOpenDrawer] = useState(false);
+  const { withLoading } = useLoading();
+  const { enqueueSnackbar } = useSnackbar();
 
   const onClickMenu = () => {
     setOpenDrawer(true);
@@ -36,6 +45,14 @@ export const PageHeader = ({ children }: PageHeaderProps) => {
   const onClickUserSetting = () => {
     navigate("/user-setting");
     setOpenDrawer(false);
+  };
+
+  const onClickLogout = async () => {
+    await withLoading(async () => {
+      await logout();
+      enqueueSnackbar({ message: "ログアウトしました", variant: "success" });
+      navigate("/vault");
+    });
   };
 
   return (
@@ -61,6 +78,16 @@ export const PageHeader = ({ children }: PageHeaderProps) => {
           <ListItem>
             <ListItemButton onClick={onClickUserSetting}>
               <ListItemText primary="ユーザ設定" />
+            </ListItemButton>
+          </ListItem>
+        </List>
+
+        <Divider />
+
+        <List>
+          <ListItem>
+            <ListItemButton onClick={onClickLogout}>
+              <ListItemText primary="ログアウト" />
             </ListItemButton>
           </ListItem>
         </List>
