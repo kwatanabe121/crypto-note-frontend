@@ -18,9 +18,10 @@ import { useLogout } from "@/hooks/auth-hooks";
 
 interface PageHeaderProps {
   children: ReactNode;
+  className?: string;
 }
 
-export const PageHeader = ({ children }: PageHeaderProps) => {
+export const PageHeader = ({ children, className }: PageHeaderProps) => {
   const navigate = useNavigate();
 
   const { logout } = useLogout();
@@ -56,7 +57,7 @@ export const PageHeader = ({ children }: PageHeaderProps) => {
   };
 
   return (
-    <>
+    <Box className={className}>
       <Box className="static flex flex-row items-center font-medium bg-slate-800 text-white">
         <Button onClick={onClickMenu} color="inherit">
           <MenuIcon />
@@ -92,6 +93,6 @@ export const PageHeader = ({ children }: PageHeaderProps) => {
           </ListItem>
         </List>
       </Drawer>
-    </>
+    </Box>
   );
 };
