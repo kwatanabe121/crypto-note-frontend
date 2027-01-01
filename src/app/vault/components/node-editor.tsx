@@ -121,7 +121,7 @@ export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
   return (
     <Box className="flex flex-1 min-h-0 flex-col gap-4">
       <Box className="flex flex-row gap-2 items-center">
-        <Button onClick={onClickGoBack}>
+        <Button onClick={onClickGoBack} aria-label="フォルダへ移動">
           <ArrowBackOutlinedIcon fontSize="medium" />
         </Button>
         <Box className="font-bold text-2xl">

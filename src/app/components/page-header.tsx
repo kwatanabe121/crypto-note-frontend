@@ -62,7 +62,11 @@ export const PageHeader = ({ children, className }: PageHeaderProps) => {
   return (
     <Box className={className}>
       <Box className="static flex flex-row items-center font-medium bg-slate-800 text-white">
-        <Button onClick={onClickMenu} color="inherit">
+        <Button
+          onClick={onClickMenu}
+          color="inherit"
+          aria-label="ナビゲーションメニューを開く"
+        >
           <MenuIcon />
         </Button>
 

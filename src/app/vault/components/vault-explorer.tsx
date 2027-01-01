@@ -147,7 +147,12 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   return (
     <Box className="flex flex-col gap-4">
       <Box className="flex flex-row gap-2 items-center">
-        <Button onClick={onClickGoBack}>
+        <Button
+          onClick={onClickGoBack}
+          aria-label={
+            nodeData?.parentId ? "親フォルダへ移動" : "保管庫一覧へ移動"
+          }
+        >
           <ArrowBackOutlinedIcon fontSize="medium" />
         </Button>
         <Box className="font-bold text-2xl">
@@ -157,7 +162,11 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
         </Box>
 
         <Box className="ml-auto">
-          <Button onClick={onClickAddMenu} variant="outlined">
+          <Button
+            onClick={onClickAddMenu}
+            variant="outlined"
+            aria-label="新規作成メニューを開く"
+          >
             <AddIcon />
           </Button>
           <Menu
