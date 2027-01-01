@@ -195,7 +195,7 @@ export const VaultDataProvider = ({
               message: "保管庫情報の取得に失敗しました",
               variant: "error",
             });
-            navigate("/");
+            navigate("/authentication-failed");
           }
         });
       } else if (currentVaultKeyData === undefined) {
@@ -207,7 +207,7 @@ export const VaultDataProvider = ({
               message: "保管庫鍵の取得に失敗しました",
               variant: "error",
             });
-            navigate("/");
+            navigate("/authentication-failed");
           }
         });
       }

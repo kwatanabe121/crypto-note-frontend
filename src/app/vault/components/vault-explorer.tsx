@@ -1,9 +1,10 @@
-import DeleteIcon from "@mui/icons-material/DeleteTwoTone";
-import DescriptionIcon from "@mui/icons-material/DescriptionTwoTone";
-import FolderIcon from "@mui/icons-material/FolderTwoTone";
+import AddIcon from "@mui/icons-material/Add";
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import {
   Box,
   Button,
+  Menu,
+  MenuItem,
   Table,
   TableBody,
   TableCell,
@@ -12,8 +13,8 @@ import {
   TableRow,
 } from "@mui/material";
 import { useSnackbar } from "notistack";
-import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { type MouseEvent, useCallback, useEffect, useState } from "react";
+import { Navigate, useNavigate } from "react-router";
 import type { LatestNodeRevision } from "@/api/vault-dto";
 import { useLoading } from "@/contexts/loading-context";
 import { useVaultDataRequired } from "@/contexts/vault-context";
@@ -22,6 +23,7 @@ import { useVaultApi } from "@/hooks/api-hooks";
 import { useNodeDataConversion } from "@/hooks/node-hooks";
 import { CreateNodeDialog } from "./create-node-dialog";
 import { DeleteNodeDialog } from "./delete-node-dialog";
+import { NodeItem } from "./node-item";
 
 interface VaultExplorerProps {
   vaultId: string;
@@ -47,6 +49,8 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   const { enqueueSnackbar } = useSnackbar();
 
   const [nodes, setNodes] = useState<NodeData[] | null>(null);
+
+  const [addMenuAnchor, setAddMenuAnchor] = useState<null | HTMLElement>(null);
   const [dialogProps, setDialogProps] = useState<CreateNewNodeDialogProps>({
     open: false,
     kind: "directory",
@@ -98,7 +102,8 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
     refresh();
   }, [refresh]);
 
-  const onGoUp = () => {
+  // 戻るボタンの処理
+  const onClickGoBack = () => {
     if (!nodeData) {
       navigate(`/vault`);
       return;
@@ -111,14 +116,26 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
     }
   };
 
+  // 新規ボタン関連処理
+  const onClickAddMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    setAddMenuAnchor(event.currentTarget);
+  };
+
+  const onCloseAddMenu = () => {
+    setAddMenuAnchor(null);
+  };
+
   const onCreateDirectory = () => {
     setDialogProps({ open: true, kind: "directory" });
+    setAddMenuAnchor(null);
   };
 
   const onCreateTextFile = () => {
     setDialogProps({ open: true, kind: "file" });
+    setAddMenuAnchor(null);
   };
 
+  // ノードに対するアクション
   const onClickDelete = (targetNodeData: NodeData) => {
     setDeleteDialogProps({ open: true, targetNodeData });
   };
@@ -128,19 +145,41 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   }
 
   return (
-    <Box>
-      <Box>{vaultKeyData?.vaultName}</Box>
-      <Box>
-        <Button onClick={onGoUp} variant="outlined">
-          {nodeData ? "親フォルダ" : "保管庫一覧"}
+    <Box className="flex flex-col gap-4">
+      <Box className="flex flex-row gap-2 items-center">
+        <Button
+          onClick={onClickGoBack}
+          aria-label={
+            nodeData?.parentId ? "親フォルダへ移動" : "保管庫一覧へ移動"
+          }
+        >
+          <ArrowBackOutlinedIcon fontSize="medium" />
         </Button>
+        <Box className="font-bold text-2xl">
+          {nodeData
+            ? (nodeData.metadata?.name ?? nodeData.nodeId)
+            : vaultKeyData.vaultName}
+        </Box>
+
+        <Box className="ml-auto">
+          <Button
+            onClick={onClickAddMenu}
+            variant="outlined"
+            aria-label="新規作成メニューを開く"
+          >
+            <AddIcon />
+          </Button>
+          <Menu
+            anchorEl={addMenuAnchor}
+            open={!!addMenuAnchor}
+            onClose={onCloseAddMenu}
+          >
+            <MenuItem onClick={onCreateDirectory}>フォルダ</MenuItem>
+            <MenuItem onClick={onCreateTextFile}>テキストファイル</MenuItem>
+          </Menu>
+        </Box>
       </Box>
-      <Button variant="contained" onClick={onCreateDirectory}>
-        新規フォルダ
-      </Button>
-      <Button variant="contained" onClick={onCreateTextFile}>
-        新規テキストファイル
-      </Button>
+
       <TableContainer>
         <Table>
           <TableHead>
@@ -159,41 +198,13 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
             {nodes === null
               ? null
               : nodes.map((node) => {
-                  let icon = null;
-                  if (node.kind === "directory") {
-                    icon = <FolderIcon color="primary" />;
-                  } else if (node.kind === "file") {
-                    icon = <DescriptionIcon color="success" />;
-                  }
-
                   return (
-                    <TableRow key={node.nodeId}>
-                      <TableCell>
-                        <Link
-                          to={`/vault/${vaultId}/node/${node.nodeId}`}
-                          state={{ nodeData: node }}
-                          className="block p-2"
-                        >
-                          <Box className="inline m-2">{icon}</Box>
-                          {node.metadata?.name ?? node.nodeId}
-                        </Link>
-                      </TableCell>
-                      <TableCell align="center">{node.createdAt}</TableCell>
-                      <TableCell align="center">
-                        {node.updatedAt ?? ""}
-                      </TableCell>
-                      <TableCell align="center">
-                        <Button
-                          className="inline"
-                          onClick={() => {
-                            onClickDelete(node);
-                          }}
-                          aria-label="ノードを削除"
-                        >
-                          <DeleteIcon color="action" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
+                    <NodeItem
+                      key={node.nodeId}
+                      vaultId={vaultId}
+                      node={node}
+                      onClickDelete={onClickDelete}
+                    />
                   );
                 })}
           </TableBody>

@@ -9,7 +9,6 @@ import {
   TableRow,
 } from "@mui/material";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
 import type { GetVaultResponse } from "@/api/vault-dto";
 import { useGetVaultData, useVault } from "@/contexts/vault-context";
 import { CreateVaultDialog } from "./create-vault-dialog";
@@ -45,40 +44,40 @@ export const VaultListPage = () => {
 
   return (
     <Box>
-      <Box>
-        <Link to="/">トップ画面</Link>
-      </Box>
+      <Box className="flex flex-col gap-4">
+        <TableContainer>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell align="left">保管庫名</TableCell>
+                <TableCell align="center" sx={{ width: "200px" }}>
+                  作成日
+                </TableCell>
+                <TableCell sx={{ width: "200px" }}></TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {vaultEntries.map(([id, vaultData]) => {
+                return (
+                  <VaultItem
+                    key={id}
+                    vaultData={vaultData}
+                    onClickDelete={() => {
+                      setDeleteVaultDialogProps({ open: true, vaultData });
+                    }}
+                  />
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
 
-      <Box component={"h1"}>保管庫リスト</Box>
-      <Button variant="contained" onClick={onCreateNew}>
-        新規保管庫
-      </Button>
-      <TableContainer>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell align="left">保管庫名</TableCell>
-              <TableCell align="center" sx={{ width: "200px" }}>
-                作成日
-              </TableCell>
-              <TableCell sx={{ width: "200px" }}></TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {vaultEntries.map(([id, vaultData]) => {
-              return (
-                <VaultItem
-                  key={id}
-                  vaultData={vaultData}
-                  onClickDelete={() => {
-                    setDeleteVaultDialogProps({ open: true, vaultData });
-                  }}
-                />
-              );
-            })}
-          </TableBody>
-        </Table>
-      </TableContainer>
+        <Box>
+          <Button variant="contained" onClick={onCreateNew}>
+            新規保管庫
+          </Button>
+        </Box>
+      </Box>
 
       <CreateVaultDialog
         open={open}

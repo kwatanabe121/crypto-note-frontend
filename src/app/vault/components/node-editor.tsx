@@ -1,8 +1,9 @@
-import { Box } from "@mui/material";
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
+import { Box, Button } from "@mui/material";
 import sodium from "libsodium-wrappers";
 import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { parse } from "uuid";
 import { useLoading } from "@/contexts/loading-context";
 import { useVaultEncryption } from "@/contexts/vault-context";
@@ -40,8 +41,7 @@ export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
           vaultKeyId: nodeData.vaultKeyId,
         });
         setPayload(await decryptChunkedDataByVaultKey(res.data));
-      } catch (error) {
-        console.log(error);
+      } catch {
         enqueueSnackbar({
           message: "データの取得に失敗しました",
           variant: "error",
@@ -106,22 +106,28 @@ export const NodeEditor = ({ nodeData, refreshNodeData }: NodeEditorProps) => {
     });
   };
 
+  const onClickGoBack = () => {
+    navigate(
+      nodeData.parentId
+        ? `/vault/${nodeData.vaultId}/node/${nodeData.parentId}`
+        : `/vault/${nodeData.vaultId}`,
+    );
+  };
+
   if (payload === null) {
     return null;
   }
 
   return (
-    <Box className="flex flex-1 min-h-0 flex-col gap-2">
-      <Link
-        to={
-          nodeData.parentId
-            ? `/vault/${nodeData.vaultId}/node/${nodeData.parentId}`
-            : `/vault/${nodeData.vaultId}`
-        }
-      >
-        フォルダへ移動
-      </Link>
-      <Box>{nodeData.metadata?.name ?? nodeData.nodeId}</Box>
+    <Box className="flex flex-1 min-h-0 flex-col gap-4">
+      <Box className="flex flex-row gap-2 items-center">
+        <Button onClick={onClickGoBack} aria-label="フォルダへ移動">
+          <ArrowBackOutlinedIcon fontSize="medium" />
+        </Button>
+        <Box className="font-bold text-2xl">
+          {nodeData.metadata?.name ?? nodeData.nodeId}
+        </Box>
+      </Box>
       <TextEditor payload={payload} onSave={onSave} />
     </Box>
   );

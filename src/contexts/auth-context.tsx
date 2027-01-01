@@ -26,6 +26,7 @@ interface AuthContextType {
   setAuthData: (authData: AuthData | null) => void;
   clearAuthData: () => void;
   isLoggingIn: RefObject<boolean>;
+  isLoggingOut: RefObject<boolean>;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);
@@ -33,6 +34,7 @@ export const AuthContext = createContext<AuthContextType | null>(null);
 export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
   const [authData, setAuthData] = useState<AuthData | null>(null);
   const isLoggingIn = useRef(false);
+  const isLoggingOut = useRef(false);
 
   const value: AuthContextType = {
     authData,
@@ -41,6 +43,7 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
       setAuthData(null);
     },
     isLoggingIn,
+    isLoggingOut,
   };
 
   return <AuthContext value={value}>{children}</AuthContext>;
@@ -58,7 +61,7 @@ export const useAuth = () => {
 
 export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
-  const { authData } = useAuth();
+  const { authData, isLoggingOut } = useAuth();
   const { login } = useLogin();
   const { getUserMasterKeyWrap } = useKeyApi();
   const { passkeyKey, userMasterKey, setUserMasterKey } = useKey();
@@ -70,7 +73,7 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
   const needLogin = authData === null || passkeyKey === null;
 
   useEffect(() => {
-    if (needLogin) {
+    if (needLogin && !isLoggingOut.current) {
       withLoading(async () => {
         try {
           await login();
@@ -79,11 +82,11 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
             message: "ログインに失敗しました",
             variant: "error",
           });
-          navigate("/");
+          navigate("/authentication-failed");
         }
       });
     }
-  }, [login, needLogin, withLoading, navigate, enqueueSnackbar]);
+  }, [login, needLogin, withLoading, navigate, enqueueSnackbar, isLoggingOut]);
 
   useEffect(() => {
     if (userMasterKey === null && passkeyKey !== null) {
@@ -112,7 +115,7 @@ export const AuthRequiredProvider = ({ children }: { children: ReactNode }) => {
             message: "ユーザマスター鍵の取得に失敗しました",
             variant: "error",
           });
-          navigate("/");
+          navigate("/authentication-failed");
         }
       });
     }
