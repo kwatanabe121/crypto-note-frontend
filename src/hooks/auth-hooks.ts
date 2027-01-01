@@ -91,11 +91,11 @@ export const useLogout = () => {
   const { clearVault } = useVault();
 
   const logout = useCallback(async () => {
+    await deleteSession();
+
     clearAuthData();
     clearKey();
     clearVault();
-
-    await deleteSession();
   }, [clearAuthData, clearKey, clearVault]);
 
   return { logout };

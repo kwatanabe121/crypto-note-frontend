@@ -2,6 +2,8 @@ import { Navigate, type RouteObject } from "react-router";
 import { AuthRequiredProvider } from "@/contexts/auth-context";
 import { AuthLayout } from "./auth/auth-layout";
 import { authRouter } from "./auth/routes";
+import { AuthenticationFailed } from "./components/authentication-failed";
+import { LoggedOut } from "./components/logged-out";
 import { userSettingRouter } from "./user-setting/routes";
 import { UserSettingLayout } from "./user-setting/user-setting-layout";
 import { vaultRouter } from "./vault/routes";
@@ -36,15 +38,12 @@ export const appRouter: RouteObject[] = [
     children: vaultRouter,
   },
   {
+    path: "logged-out",
+    Component: LoggedOut,
+  },
+  {
     path: "authentication-failed",
-    element: (
-      <div>
-        <div>authentication failed.</div>
-        <div>
-          <a href="/vault">click here to retry</a>
-        </div>
-      </div>
-    ),
+    Component: AuthenticationFailed,
   },
   {
     path: "*",

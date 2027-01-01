@@ -13,6 +13,7 @@ import {
 import { useSnackbar } from "notistack";
 import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
+import { useAuth } from "@/contexts/auth-context";
 import { useLoading } from "@/contexts/loading-context";
 import { useLogout } from "@/hooks/auth-hooks";
 
@@ -25,6 +26,7 @@ export const PageHeader = ({ children, className }: PageHeaderProps) => {
   const navigate = useNavigate();
 
   const { logout } = useLogout();
+  const { isLoggingOut } = useAuth();
 
   const [openDrawer, setOpenDrawer] = useState(false);
   const { withLoading } = useLoading();
@@ -50,9 +52,10 @@ export const PageHeader = ({ children, className }: PageHeaderProps) => {
 
   const onClickLogout = async () => {
     await withLoading(async () => {
+      isLoggingOut.current = true;
       await logout();
+      navigate("/logged-out");
       enqueueSnackbar({ message: "ログアウトしました", variant: "success" });
-      navigate("/vault");
     });
   };
 
