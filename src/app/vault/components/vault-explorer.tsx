@@ -1,8 +1,5 @@
 import AddIcon from "@mui/icons-material/Add";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
-import DescriptionIcon from "@mui/icons-material/DescriptionTwoTone";
-import FolderIcon from "@mui/icons-material/FolderTwoTone";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
 import {
   Box,
   Button,
@@ -17,7 +14,7 @@ import {
 } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { type MouseEvent, useCallback, useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Navigate, useNavigate } from "react-router";
 import type { LatestNodeRevision } from "@/api/vault-dto";
 import { useLoading } from "@/contexts/loading-context";
 import { useVaultDataRequired } from "@/contexts/vault-context";
@@ -26,6 +23,7 @@ import { useVaultApi } from "@/hooks/api-hooks";
 import { useNodeDataConversion } from "@/hooks/node-hooks";
 import { CreateNodeDialog } from "./create-node-dialog";
 import { DeleteNodeDialog } from "./delete-node-dialog";
+import { NodeItem } from "./node-item";
 
 interface VaultExplorerProps {
   vaultId: string;
@@ -59,10 +57,6 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   });
   const [deleteDialogProps, setDeleteDialogProps] =
     useState<DeleteNodeDialogProps>({ open: false });
-
-  const [actionMenuAnchor, setActionMenuAnchor] = useState<null | HTMLElement>(
-    null,
-  );
 
   const refresh = useCallback(async () => {
     await withLoading(async () => {
@@ -141,18 +135,9 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
     setAddMenuAnchor(null);
   };
 
-  // ノードに関するアクションボタン
-  const onClickActionMenu = (event: MouseEvent<HTMLButtonElement>) => {
-    setActionMenuAnchor(event.currentTarget);
-  };
-
-  const onCloseActionMenu = () => {
-    setActionMenuAnchor(null);
-  };
-
+  // ノードに対するアクション
   const onClickDelete = (targetNodeData: NodeData) => {
     setDeleteDialogProps({ open: true, targetNodeData });
-    setActionMenuAnchor(null);
   };
 
   if (nodeData && nodeData?.vaultId !== vaultId) {
@@ -204,52 +189,13 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
             {nodes === null
               ? null
               : nodes.map((node) => {
-                  let icon = null;
-                  if (node.kind === "directory") {
-                    icon = <FolderIcon color="primary" />;
-                  } else if (node.kind === "file") {
-                    icon = <DescriptionIcon color="success" />;
-                  }
-
                   return (
-                    <TableRow key={node.nodeId}>
-                      <TableCell>
-                        <Link
-                          to={`/vault/${vaultId}/node/${node.nodeId}`}
-                          state={{ nodeData: node }}
-                          className="block p-2"
-                        >
-                          <Box className="inline m-2">{icon}</Box>
-                          {node.metadata?.name ?? node.nodeId}
-                        </Link>
-                      </TableCell>
-                      <TableCell align="center">{node.createdAt}</TableCell>
-                      <TableCell align="center">
-                        {node.updatedAt ?? ""}
-                      </TableCell>
-                      <TableCell align="center">
-                        <Button
-                          className="inline"
-                          onClick={onClickActionMenu}
-                          aria-label="ノードを削除"
-                        >
-                          <MoreVertIcon color="action" />
-                        </Button>
-                        <Menu
-                          anchorEl={actionMenuAnchor}
-                          open={!!actionMenuAnchor}
-                          onClose={onCloseActionMenu}
-                        >
-                          <MenuItem
-                            onClick={() => {
-                              onClickDelete(node);
-                            }}
-                          >
-                            <Box className="text-red-700">削除</Box>
-                          </MenuItem>
-                        </Menu>
-                      </TableCell>
-                    </TableRow>
+                    <NodeItem
+                      key={node.nodeId}
+                      vaultId={vaultId}
+                      node={node}
+                      onClickDelete={onClickDelete}
+                    />
                   );
                 })}
           </TableBody>
