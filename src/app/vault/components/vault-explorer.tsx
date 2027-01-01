@@ -1,9 +1,13 @@
-import DeleteIcon from "@mui/icons-material/DeleteTwoTone";
+import AddIcon from "@mui/icons-material/Add";
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import DescriptionIcon from "@mui/icons-material/DescriptionTwoTone";
 import FolderIcon from "@mui/icons-material/FolderTwoTone";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 import {
   Box,
   Button,
+  Menu,
+  MenuItem,
   Table,
   TableBody,
   TableCell,
@@ -12,7 +16,7 @@ import {
   TableRow,
 } from "@mui/material";
 import { useSnackbar } from "notistack";
-import { useCallback, useEffect, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import type { LatestNodeRevision } from "@/api/vault-dto";
 import { useLoading } from "@/contexts/loading-context";
@@ -47,12 +51,18 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   const { enqueueSnackbar } = useSnackbar();
 
   const [nodes, setNodes] = useState<NodeData[] | null>(null);
+
+  const [addMenuAnchor, setAddMenuAnchor] = useState<null | HTMLElement>(null);
   const [dialogProps, setDialogProps] = useState<CreateNewNodeDialogProps>({
     open: false,
     kind: "directory",
   });
   const [deleteDialogProps, setDeleteDialogProps] =
     useState<DeleteNodeDialogProps>({ open: false });
+
+  const [actionMenuAnchor, setActionMenuAnchor] = useState<null | HTMLElement>(
+    null,
+  );
 
   const refresh = useCallback(async () => {
     await withLoading(async () => {
@@ -98,7 +108,8 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
     refresh();
   }, [refresh]);
 
-  const onGoUp = () => {
+  // 戻るボタンの処理
+  const onClickGoBack = () => {
     if (!nodeData) {
       navigate(`/vault`);
       return;
@@ -111,16 +122,37 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
     }
   };
 
+  // 新規ボタン関連処理
+  const onClickAddMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    setAddMenuAnchor(event.currentTarget);
+  };
+
+  const onCloseAddMenu = () => {
+    setAddMenuAnchor(null);
+  };
+
   const onCreateDirectory = () => {
     setDialogProps({ open: true, kind: "directory" });
+    setAddMenuAnchor(null);
   };
 
   const onCreateTextFile = () => {
     setDialogProps({ open: true, kind: "file" });
+    setAddMenuAnchor(null);
+  };
+
+  // ノードに関するアクションボタン
+  const onClickActionMenu = (event: MouseEvent<HTMLButtonElement>) => {
+    setActionMenuAnchor(event.currentTarget);
+  };
+
+  const onCloseActionMenu = () => {
+    setActionMenuAnchor(null);
   };
 
   const onClickDelete = (targetNodeData: NodeData) => {
     setDeleteDialogProps({ open: true, targetNodeData });
+    setActionMenuAnchor(null);
   };
 
   if (nodeData && nodeData?.vaultId !== vaultId) {
@@ -128,19 +160,32 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
   }
 
   return (
-    <Box>
-      <Box>{vaultKeyData?.vaultName}</Box>
-      <Box>
-        <Button onClick={onGoUp} variant="outlined">
-          {nodeData ? "親フォルダ" : "保管庫一覧"}
+    <Box className="flex flex-col gap-4">
+      <Box className="flex flex-row gap-2 items-center">
+        <Button onClick={onClickGoBack}>
+          <ArrowBackOutlinedIcon fontSize="medium" />
         </Button>
+        <Box className="font-bold text-2xl">
+          {nodeData
+            ? (nodeData.metadata?.name ?? nodeData.nodeId)
+            : vaultKeyData.vaultName}
+        </Box>
+
+        <Box className="ml-auto">
+          <Button onClick={onClickAddMenu} variant="outlined">
+            <AddIcon />
+          </Button>
+          <Menu
+            anchorEl={addMenuAnchor}
+            open={!!addMenuAnchor}
+            onClose={onCloseAddMenu}
+          >
+            <MenuItem onClick={onCreateDirectory}>フォルダ</MenuItem>
+            <MenuItem onClick={onCreateTextFile}>テキストファイル</MenuItem>
+          </Menu>
+        </Box>
       </Box>
-      <Button variant="contained" onClick={onCreateDirectory}>
-        新規フォルダ
-      </Button>
-      <Button variant="contained" onClick={onCreateTextFile}>
-        新規テキストファイル
-      </Button>
+
       <TableContainer>
         <Table>
           <TableHead>
@@ -185,13 +230,24 @@ export const VaultExplorer = ({ vaultId, nodeData }: VaultExplorerProps) => {
                       <TableCell align="center">
                         <Button
                           className="inline"
-                          onClick={() => {
-                            onClickDelete(node);
-                          }}
+                          onClick={onClickActionMenu}
                           aria-label="ノードを削除"
                         >
-                          <DeleteIcon color="action" />
+                          <MoreVertIcon color="action" />
                         </Button>
+                        <Menu
+                          anchorEl={actionMenuAnchor}
+                          open={!!actionMenuAnchor}
+                          onClose={onCloseActionMenu}
+                        >
+                          <MenuItem
+                            onClick={() => {
+                              onClickDelete(node);
+                            }}
+                          >
+                            <Box className="text-red-700">削除</Box>
+                          </MenuItem>
+                        </Menu>
                       </TableCell>
                     </TableRow>
                   );
