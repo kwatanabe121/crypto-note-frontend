@@ -10,12 +10,8 @@ import {
   ListItemText,
   Typography,
 } from "@mui/material";
-import { useSnackbar } from "notistack";
 import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
-import { useAuth } from "@/contexts/auth-context";
-import { useLoading } from "@/contexts/loading-context";
-import { useLogout } from "@/hooks/auth-hooks";
 
 interface PageHeaderProps {
   children: ReactNode;
@@ -25,12 +21,7 @@ interface PageHeaderProps {
 export const PageHeader = ({ children, className }: PageHeaderProps) => {
   const navigate = useNavigate();
 
-  const { logout } = useLogout();
-  const { isLoggingOut } = useAuth();
-
   const [openDrawer, setOpenDrawer] = useState(false);
-  const { withLoading } = useLoading();
-  const { enqueueSnackbar } = useSnackbar();
 
   const onClickMenu = () => {
     setOpenDrawer(true);
@@ -50,13 +41,8 @@ export const PageHeader = ({ children, className }: PageHeaderProps) => {
     setOpenDrawer(false);
   };
 
-  const onClickLogout = async () => {
-    await withLoading(async () => {
-      isLoggingOut.current = true;
-      await logout();
-      navigate("/logged-out");
-      enqueueSnackbar({ message: "ログアウトしました", variant: "success" });
-    });
+  const onClickLogout = () => {
+    navigate("/logout");
   };
 
   return (

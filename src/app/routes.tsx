@@ -3,7 +3,7 @@ import { AuthRequiredProvider } from "@/contexts/auth-context";
 import { AuthLayout } from "./auth/auth-layout";
 import { authRouter } from "./auth/routes";
 import { AuthenticationFailed } from "./components/authentication-failed";
-import { LoggedOut } from "./components/logged-out";
+import { LogOut } from "./components/logout";
 import { userSettingRouter } from "./user-setting/routes";
 import { UserSettingLayout } from "./user-setting/user-setting-layout";
 import { vaultRouter } from "./vault/routes";
@@ -38,8 +38,8 @@ export const appRouter: RouteObject[] = [
     children: vaultRouter,
   },
   {
-    path: "logged-out",
-    Component: LoggedOut,
+    path: "logout",
+    Component: LogOut,
   },
   {
     path: "authentication-failed",
